@@ -3,7 +3,8 @@
 How to drive the live demo from a presenter's laptop: the checks before it, the one command that runs the
 injected incidents, what the console shows minute by minute, how to reset or stop a take, and what to do when
 something goes wrong. Written so a presenter who didn't build the system can drive it with the `dev` profile.
-Every command and time below was run and measured on the deployed stack on 2026-11-26 ("Evidence", at the end).
+Every command and time below was run and measured on the deployed stack on 2026-11-26, and on 2026-12-01 Linu
+drove the whole demo from this runbook alone, with times within about a minute of these ("Evidence", at the end).
 
 The demo's live part is two injected incidents on one stretch of traffic: **database throttling**, then a
 **cascading failure** (§15 Parts 2 and 4). The traffic comes from the runner host, an EC2 instance in AWS; the
@@ -47,21 +48,28 @@ laptop only sends it commands through `AnomalyPulse/infra/runner/drive.sh` and s
    bash drive.sh status              # runner: i-... stopped, lock: free
    ```
 
+6. **A Python environment with `boto3`,** to check each run afterwards (§5):
+
+   ```bash
+   python3 -m venv ~/ap-venv && ~/ap-venv/bin/pip install boto3
+   ```
+
 ## 2. Demo day: before the demo
 
-Start about 45 minutes before the slot. All commands run from `AnomalyPulse/infra/runner`, with
-`export AWS_PROFILE=dev` in that terminal.
+Start about 45 minutes before the slot, with two terminals open. **Terminal 1** runs every `drive.sh` and `aws`
+command, from `AnomalyPulse/infra/runner` after `export AWS_PROFILE=dev`. **Terminal 2** serves the console.
 
 | Step | Command | Expect |
 |---|---|---|
-| 1. Log in | `aws sso login --profile dev` | Log in again if the demo ends more than 8 hours later |
-| 2. Nothing else is running | `bash drive.sh status` | `stopped` and `lock: free`. If the lock is held, someone's run is going: find out whose before starting anything |
-| 3. The models are M9's | `aws ssm get-parameter --name /anomalypulse/ml/models/incident_type --query Parameter.Version --output text` and the same for `/anomalypulse/ml/models/anomaly_iforest` | `2`, then `1`. Anything else means a model was promoted since M9, which changes predictions without any deploy: stop and tell Jake |
-| 4. The console | Open it | **System healthy**, 0 active incidents |
+| 1. Log in (1 min) | `aws sso login --profile dev` | The browser says you're logged in. Log in again if the demo ends more than 8 hours later |
+| 2. Nothing else is running (seconds) | `bash drive.sh status` | `stopped` and `lock: free`. If the lock is held, someone's run is going: find out whose before starting anything |
+| 3. The models are M9's (seconds) | `aws ssm get-parameter --name /anomalypulse/ml/models/incident_type --query Parameter.Version --output text` and the same for `/anomalypulse/ml/models/anomaly_iforest` | `2`, then `1`. Anything else means a model was promoted since M9, which changes predictions without any deploy: stop and tell Jake |
+| 4. The console (1 min) | In terminal 2: `cd AnomalyPulse/console && npm start` (without Node: `python3 -m http.server 4173 --bind 127.0.0.1`), then open <http://127.0.0.1:4173>, with no `?source=mock` in the address | **System healthy**, 0 active incidents |
 | 5. The budget | Jake: no `anomalypulse-daily` alert email today | If one came, talk to Jake before running anything |
-| 6. Start the runner | `bash drive.sh start` | `running, and taking commands` (about 1–2 minutes) |
-| 7. Check out `main` there | `bash drive.sh setup main` | Ends with `checkout: <commit> (main)`. If the simulator changed on `main` since the last dry run, tell Jake |
-| 8. Healthy check (M10-6) | below | Passes, about 23 minutes |
+| 6. Start the runner (1–2 min) | `bash drive.sh start` | `running, and taking commands` |
+| 7. Check out `main` there (1 min) | `bash drive.sh setup main` | Ends with `checkout: <commit> (main)`. If the simulator changed on `main` since the last dry run, tell Jake |
+| 8. Healthy check, M10-6 (23 min, then 5 to check it) | below | Passes |
+| 9. Just before the take (seconds) | `bash drive.sh status` | `running`. If it says `stopped` (the idle stop turns it off after an hour without traffic), run `bash drive.sh start`: it comes back as the same instance |
 
 **The healthy check** sends 6 minutes of warm-up, 15 minutes of healthy traffic and 2 of recovery:
 
@@ -71,7 +79,8 @@ bash drive.sh run health start-incident --type noop --duration 900 --baseline 36
 bash drive.sh log health        # at the end: "<experiment_id> COMPLETED", then "exit 0"
 ```
 
-- **Pass:** no incident opens at any point (the console's active incidents stays 0) and the log ends `exit 0`.
+- **Pass:** no incident opens at any point (the console's active incidents stays 0), the log ends `exit 0`, and
+  5 minutes after the run ends, `live_check` prints `PASS` for it (§5, "Check each run").
 - **Record the detector's flagged share** (M10-6): in CloudWatch Logs Insights, on
   `/aws/lambda/anomalypulse-diagnosis` over the run's time range, run
   `fields window_start, anomalous, label, incident_type | filter event = "diagnosis" | sort window_start asc`, then
@@ -80,9 +89,6 @@ bash drive.sh log health        # at the end: "<experiment_id> COMPLETED", then 
   that day: tell the team.
 - **Fail** (an incident opens): don't present live. Use the fallback and tell Jake. Never change the detector's
   cut-off to get past it.
-
-The runner can stay on between the check and the demo. The idle stop stops it after an hour without traffic, so
-run `bash drive.sh status` before the take, and `bash drive.sh start` if it stopped (it keeps the same instance).
 
 ## 3. The demo take
 
@@ -99,29 +105,33 @@ It prints `started tmux session demo`, then the first run's experiment id (`exp-
 its workload (20 requests a second, the default mix). The two runs take 36 minutes. These are M10-1's default
 strengths and timings; if M10-2 (Rachel) settles on different ones, use hers.
 
-**What happens, and what the console shows.** T is when you pressed Enter. Measured on 2026-11-26; the
-cascade's fault start times vary by up to about 15 seconds.
+There is nothing more to type until it ends. To see how far it has got at any time, run `bash drive.sh log demo`:
+it only reads the log, so it is safe while the run goes.
 
-| Time | What happens | What the console shows |
-|---|---|---|
-| T+0 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock |
-| T+2 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms |
-| T+6:00 | Database throttling starts on the Products table | Still healthy (the console is 2 minutes behind) |
-| T+8 | | Product turns **Degraded**: p95 about 3.2 s, errors still 0%. Throttled reads are retried, so they are slow rather than failed |
-| T+9:50 | The incident opens | **Database throttling detected**, about 99% confidence, Product affected, AI severity pending |
-| T+10:30 | Bedrock's diagnosis is stored (it took 33–40 s per call) | AI severity, the AI diagnosis page and the ground-truth match appear |
-| T+11:00 | The throttling ends | Product recovers on screen about 2 minutes later |
-| T+16:00 | The first run ends; the cascade's run starts, with 5 minutes of warm-up | |
-| T+16:10 | The incident closes | **No active incident** |
-| T+21:00 | The cascade starts with a traffic spike | |
-| T+22:25 | Database throttling joins | |
-| T+23:30 | Order slows down (200–500 ms added) | |
-| T+24:25 | Retry amplification joins | |
-| T+25:10 | The incident opens | **Traffic spike detected**: expected, because the spike ran alone in its first minutes |
-| T+26:15 | The incident's type changes | **Cascading failure detected**, all four services affected, then its AI severity once the new diagnosis is stored (High on 2026-11-26) |
-| T+31:00 | All the cascade's faults end | |
-| T+36:00 | The cascade's run ends | |
-| T+37:10 | The incident closes | **No active incident**, all services healthy |
+**What happens, what the console shows, and what to show.** T is when you pressed Enter. Measured on
+2026-11-26 and again on 2026-12-01, within about a minute of each other; the cascade's fault start times vary by
+up to about 15 seconds.
+
+| Time | What happens | What the console shows | What to show |
+|---|---|---|---|
+| T+0 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock | |
+| T+2 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms | The Overview |
+| T+6:00 | Database throttling starts on the Products table | Still healthy (the console is 2 minutes behind) | |
+| T+8 | | Product turns **Degraded**: p95 about 3.2 s, errors still 0%. Throttled reads are retried, so they are slow rather than failed | Product's latency |
+| T+9:50 | The incident opens | **Database throttling detected**, about 99% confidence, Product affected (Product and Cart on 2026-12-01), AI severity pending | |
+| T+10:30 | Bedrock's diagnosis is stored (about 30–40 s per call) | AI severity, the AI diagnosis page and the ground-truth match appear | The incident, AI diagnosis and ground-truth pages, **now**: they empty when the incident closes |
+| T+11:00 | The throttling ends | Product recovers on screen about 2 minutes later | |
+| T+16:00 | The first run ends; the cascade's run starts, with 5 minutes of warm-up | | |
+| T+16:10 | The incident closes | **No active incident** | |
+| T+21:00 | The cascade starts with a traffic spike | | |
+| T+22:25 | Database throttling joins | | |
+| T+23:30 | Order slows down (200–500 ms added) | | |
+| T+24:25 | Retry amplification joins | | |
+| T+25:10 | The incident opens | **Traffic spike detected**: expected, because the spike ran alone in its first minutes | Say that it is about to change |
+| T+26:15 | The incident's type changes | **Cascading failure detected**, all four services affected, then its AI severity once the new diagnosis is stored (High on both days) | The cascade's incident, AI diagnosis, ground-truth and timeline pages, before T+37 |
+| T+31:00 | All the cascade's faults end | | |
+| T+36:00 | The cascade's run ends | | |
+| T+37:10 | The incident closes | **No active incident**, all services healthy | |
 
 **Timing to plan the narration around:**
 
@@ -133,6 +143,15 @@ cascade's fault start times vary by up to about 15 seconds.
   starts the fault later.
 - **The cascade reads "Traffic spike detected" for about a minute** before it turns into "Cascading failure
   detected". Say so on stage, or wait for the change before showing it.
+- **The minute just after the cascade's faults end can be classified as one of its faults** (database throttling,
+  at 52% confidence, on 2026-12-01). That minute is healthy, but some of the models' inputs average the last
+  3 minutes, which still hold the cascade. The minute joins the open incident without changing its type, so the
+  console keeps showing "Cascading failure detected", and the incident closes a minute later than it otherwise
+  would. The cascades on 2026-11-08 and 2026-11-26 did the same.
+- **The detector also flags minutes the classifier calls normal:** the first minutes after idle time, the 2–3
+  minutes after a fault, a fault's first partial minute, a run's last partial minute, and now and then a lone
+  minute. They never open an incident, because a minute counts only when the detector flags it *and* the
+  classifier names a fault: the classifier is the safeguard. The console doesn't show these flags.
 
 ## 4. Between takes
 
@@ -202,8 +221,20 @@ bash drive.sh status            # lock: free, tmux: none
 bash drive.sh stop              # "stopped"
 ```
 
-If the runner is left on, the idle stop stops it an hour after the traffic ends. `bash drive.sh log demo 40`
-lists each run's experiment id, for the record.
+If the runner is left on, the idle stop stops it an hour after the traffic ends.
+
+**Check each run** at least 5 minutes after it ends: after every healthy check and every dry run, and after the
+demo for the record. The runner can be stopped already: the check only reads AWS. `bash drive.sh log demo 40`
+lists each run's experiment id, on the lines ending `COMPLETED`. Then, from terminal 1, for each id:
+
+```bash
+(cd ../.. && ~/ap-venv/bin/python -m incidents.live_check <experiment_id> --profile dev)
+```
+
+It changes nothing, and its last line is `PASS` or `FAIL`. It passes a fault run with exactly one incident,
+closed, of the run's type, with its diagnosis stored and 1 to 5 Bedrock calls, and a healthy check with no
+incident at all ([`INCIDENT_STORE.md`](INCIDENT_STORE.md), "Checking a live run"). A `FAIL` before the demo
+means the same as a failed healthy check: tell Jake.
 
 ## 6. Cost guardrails
 
@@ -213,7 +244,7 @@ What things cost (measured: [`COST_AND_PERFORMANCE.md`](COST_AND_PERFORMANCE.md)
 |---|---|
 | The system idle, until the teardown | About $0.84 a day |
 | One run's traffic | About $0.28 |
-| One Bedrock diagnosis | About $0.035; 1 to 5 per incident (1 for the database throttling, 2 for the cascade on 2026-11-26) |
+| One Bedrock diagnosis | About $0.035; 1 to 5 per incident (1 for the database throttling, 2 for the cascade, on both 2026-11-26 and 2026-12-01) |
 | The runner while it is on | About $0.07 an hour |
 | The healthy check | About $0.50 |
 | A take at its worst | About $1.30 |
@@ -264,9 +295,9 @@ The idle cost runs until this is done.
    Diagnosis image's repository (`resolve_image_repos`).
 5. The `anomalypulse-daily` budget. Keep the monthly one until the last bill arrives.
 
-## Evidence (2026-11-26)
+## Evidence
 
-**Fresh deploy.** `main` at `5fac754` redeployed onto the existing stacks in the order above: only `genai`
+**Fresh deploy (2026-11-26).** `main` at `5fac754` redeployed onto the existing stacks in the order above: only `genai`
 changed (the boto3 pin); the others reported no changes. All six templates and their parameters matched `main`,
 and the window builder still started at :45.
 
@@ -287,3 +318,18 @@ the runner at `5fac754`. No incident and no Bedrock call (`incidents.live_check`
 | `exp-20261126T174740Z-2207`: the cascade, chained after it | `live_check` passed: one incident, opened as `TRAFFIC_SPIKE` at 17:56:50, `CASCADING_FAILURE` from about 17:57:50, closed 18:08:49 UTC, 2 Bedrock calls, detection 250 s |
 
 The runner was stopped at 18:13 UTC with the lock free.
+
+**A non-owner drives the demo (2026-12-01).** Linu drove the whole demo from this runbook alone, with `dev` from
+Linu's own laptop: §2's checks and healthy check, §3's take and §5's stop. Each run was checked afterwards with
+`live_check`, run independently:
+
+| Run | What it showed |
+|---|---|
+| `exp-20261201T144850Z-50fd`: the healthy check, 14:48:50 to 15:11:50 UTC | `live_check` passed: no incident, no Bedrock call. The classifier said `NORMAL` on all 23 minutes; the detector flagged 0 of the 16 full minutes after the warm-up (only 14:49, 14:50 and the last, partial minute) |
+| `exp-20261201T151531Z-ca3a`: the database throttling | `live_check` passed: one incident, `DATABASE_THROTTLING`, 15:21 to 15:27 UTC, Product and Cart affected, 1 Bedrock call, detection 197 s |
+| `exp-20261201T153132Z-6eb6`: the cascade, chained after it | `live_check` passed: one incident, `TRAFFIC_SPIKE` for its first minute, then `CASCADING_FAILURE`, 15:37 to 15:48 UTC, 2 Bedrock calls, detection 258 s. The 15:47 minute, after the faults ended, was classified as database throttling and counted ("Timing to plan the narration around") |
+
+The incidents opened and closed within about a minute of the times in §3. The runner was stopped at 15:57 UTC with
+the lock free. What Linu found unclear or missing is folded into this runbook: the console in a second terminal,
+the time each step takes, what to show when, checking progress during a take, the two notes on the classifier
+and the detector, and checking each run afterwards.
