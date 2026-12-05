@@ -597,9 +597,11 @@ def test_a_revision_the_contract_refuses_is_stored_as_an_error_and_never_sent():
 
 # Re-asking Bedrock when the type's own signals show after the incident opened (call_reason "evidence").
 # The shape of 2026-12-01's throttling incident: its first counted minute held 29 s of fault, before the
-# injector had spent DynamoDB's banked capacity, so Products had no throttled reads and no service crossed
-# a line; affected_services fell back to the biggest rise (Cart's request rate, 2.25 against 2.0). The
-# next minute had 5,484 throttled reads.
+# injector had spent DynamoDB's banked capacity, so Products had no throttled reads yet. Live, nothing crossed
+# a line and affected_services fell back to the biggest rise (Cart's request rate, 2.25 against 2.0); since
+# M10-4 a throttling incident also counts a table whose read capacity jumped (genai.affected.TYPE_RISES), so
+# the first input names Products, with its read capacity up but no throttled reads. The next minute had
+# 5,484 throttled reads.
 THROTTLING = "DATABASE_THROTTLING"
 
 
@@ -615,7 +617,7 @@ def db_window(start, consumed=450.0, throttled=0.0, read_throttles=0.0, write_th
 
 
 def partial_minute(m):
-    """Only the injector's own reads show (127x the read capacity); nothing crosses; Cart rises most."""
+    """Only the injector's own reads show (127x the read capacity); no throttled reads yet; Cart rises most."""
     return db_window(ws(m), consumed=57210.0, cart_rate=2.25)
 
 
@@ -638,7 +640,9 @@ def test_an_incident_opened_before_its_signals_showed_is_asked_again_once_they_d
     deps = FakeDeps()
     opened_on(deps, partial_minute(2))
     first = deps.explain_calls[0]
-    assert first["affected_services"] == ["cart-service"] and builder.moved_signals(first) == set()
+    assert first["affected_services"] == ["product-service"]                   # M10-4's rule, not Cart
+    assert builder.moved_signals(first) == {("product-service", "db_consumed_read_capacity")}
+    assert given(first, "product-service", "read_throttle_events") == 0.0
     deps.reply = {**REPLY, "diagnosis": {**REPLY["diagnosis"], "summary": "Products is throttling reads"}}
     feed(deps, 3, THROTTLING, throttled_minute(3))
     assert len(deps.explain_calls) == 2 and deps.revisions[1] is None          # a new input, not a retry
