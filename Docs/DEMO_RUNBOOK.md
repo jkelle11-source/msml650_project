@@ -1,14 +1,16 @@
 # AnomalyPulse Live Demo Runbook (M10-1)
 
 How to drive the live demo from a presenter's laptop: the checks before it, the one command that runs the
-injected incidents, what the console shows minute by minute, how to reset or stop a take, and what to do when
+injected incident, what the console shows minute by minute, how to reset or stop a take, and what to do when
 something goes wrong. Written so a presenter who didn't build the system can drive it with the `dev` profile.
-Every command and time below was run and measured on the deployed stack on 2026-11-26, and on 2026-12-01 Linu
-drove the whole demo from this runbook alone, with times within about a minute of these ("Evidence", at the end).
+Every command and time below was run and measured on the deployed stack: on 2026-11-26, by Linu driving from this
+runbook alone on 2026-12-01, and in Rachel's two recording takes on 2026-12-04 and 05 ("Evidence", at the end).
 
-The demo's live part is two injected incidents on one stretch of traffic: **database throttling**, then a
-**cascading failure** (§15 Parts 2 and 4). The traffic comes from the runner host, an EC2 instance in AWS; the
-laptop only sends it commands through `AnomalyPulse/infra/runner/drive.sh` and shows the console.
+The slot is 15 minutes for the slides and the demo together, so the demo's live part is one injected incident,
+**database throttling** (§15 Part 2), started 6 minutes before the slot. The **cascading failure** (§15 Part 4)
+is shown from Rachel's recording of the same system (M10-2). The traffic comes from the runner host, an EC2
+instance in AWS; the laptop only sends it commands through `AnomalyPulse/infra/runner/drive.sh` and shows the
+console.
 
 ## Rules that always hold
 
@@ -56,7 +58,8 @@ laptop only sends it commands through `AnomalyPulse/infra/runner/drive.sh` and s
 
 ## 2. Demo day: before the demo
 
-Start about 45 minutes before the slot, with two terminals open. **Terminal 1** runs every `drive.sh` and `aws`
+Start about an hour before the slot: the healthy check, and the 5 minutes before it can be checked, have to end
+before Enter at 6 minutes before the slot. Open two terminals. **Terminal 1** runs every `drive.sh` and `aws`
 command, from `AnomalyPulse/infra/runner` after `export AWS_PROFILE=dev`. **Terminal 2** serves the console.
 
 | Step | Command | Expect |
@@ -70,6 +73,7 @@ command, from `AnomalyPulse/infra/runner` after `export AWS_PROFILE=dev`. **Term
 | 7. Check out `main` there (1 min) | `bash drive.sh setup main` | Ends with `checkout: <commit> (main)`. If the simulator changed on `main` since the last dry run, tell Jake |
 | 8. Healthy check, M10-6 (23 min, then 5 to check it) | below | Passes |
 | 9. Just before the take (seconds) | `bash drive.sh status` | `running`. If it says `stopped` (the idle stop turns it off after an hour without traffic), run `bash drive.sh start`: it comes back as the same instance |
+| 10. The take (§3) | At 6 minutes before the slot, with the clock's seconds at :00–:30, press Enter on §3's command | `started tmux session demo` |
 
 **The healthy check** sends 6 minutes of warm-up, 15 minutes of healthy traffic and 2 of recovery:
 
@@ -92,66 +96,91 @@ bash drive.sh log health        # at the end: "<experiment_id> COMPLETED", then 
 
 ## 3. The demo take
 
-One command runs both incidents. The cascade comes straight after the database throttling because its own
-warm-up is only 5 minutes: the first run's recovery traffic covers the rest.
+**On demo day: database throttling only,** with 8 minutes of fault (`--duration 480`, M10-2), so that the
+incident is on screen for most of the slot. Press Enter **6 minutes before the slot starts**, when the clock's
+seconds read **:00 to :30** ("Timing to plan the narration around" says why):
 
 ```bash
-bash drive.sh run demo \
-  start-incident --type db-throttling --intensity 0.7 --band 3.5 4.5 --duration 300 --baseline 360 --created-by m10-demo -- \
-  start-cascade --spec simulator/cascades/example.json --created-by m10-demo
+bash drive.sh run demo start-incident --type db-throttling --intensity 0.7 --band 3.5 4.5 --duration 480 \
+    --baseline 360 --created-by m10-demo
 ```
 
-It prints `started tmux session demo`, then the first run's experiment id (`exp-... DATABASE_THROTTLING`) and
-its workload (20 requests a second, the default mix). The two runs take 36 minutes. These are M10-1's default
-strengths and timings; if M10-2 (Rachel) settles on different ones, use hers.
+It prints `started tmux session demo`, then the run's experiment id (`exp-... DATABASE_THROTTLING`) and its
+workload (20 requests a second, the default mix). The run takes 19 minutes: 6 of warm-up, 8 of fault, 5 of
+recovery. There is nothing more to type until it ends. To see how far it has got at any time, run
+`bash drive.sh log demo`: it only reads the log, so it is safe while the run goes.
 
-There is nothing more to type until it ends. To see how far it has got at any time, run `bash drive.sh log demo`:
-it only reads the log, so it is safe while the run goes.
+**What happens, what the console shows, and what to show.** T is when you pressed Enter; the slot starts at
+T+6. Measured in Rachel's two takes with `--duration 480` (2026-12-04 and 05), and before that with
+`--duration 300`, whose times up to T+11 are the same.
 
-**What happens, what the console shows, and what to show.** T is when you pressed Enter. Measured on
-2026-11-26 and again on 2026-12-01, within about a minute of each other; the cascade's fault start times vary by
-up to about 15 seconds.
+| Time | Slot | What happens | What the console shows | What to show |
+|---|---|---|---|---|
+| T+0 | −6:00 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock | |
+| T+2 | −4:00 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms | |
+| T+6:00 | 0:00 | The slot starts, and database throttling starts on the Products table | Still healthy, until about slot 2:00 (the console is 2 minutes behind) | The healthy Overview (§15 Part 1), if the script opens on the console; otherwise from the recording |
+| T+8 | 2:00 | | Product turns **Degraded**: p95 about 3.2 s, errors about 0%. Throttled reads are retried, so they are slow rather than failed | Product's latency |
+| T+9:15 | 3:15 | The incident opens (T+10:05, slot 4:05, if Enter was pressed late in the minute) | **Database throttling detected**, about 99–100% confidence, Product affected (sometimes Cart or Payment too), AI severity pending | |
+| T+10:15 | 4:15 | Bedrock's diagnosis is stored, 30–50 s after the incident opens (by T+10:40, slot 4:40, at the latest) | AI severity (Low or High; it varied), the AI diagnosis page and the ground-truth match | The incident, AI diagnosis and ground-truth pages, **from now until slot 13:00**: they empty when the incident closes |
+| T+14:00 | 8:00 | The throttling ends | Product recovers on screen about 2 minutes later | |
+| T+19:00 | 13:00 | The run ends | | |
+| T+19:10 | 13:10 | The incident closes (T+19:03 and T+19:14 in the two takes) | **No active incident** | |
 
-| Time | What happens | What the console shows | What to show |
-|---|---|---|---|
-| T+0 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock | |
-| T+2 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms | The Overview |
-| T+6:00 | Database throttling starts on the Products table | Still healthy (the console is 2 minutes behind) | |
-| T+8 | | Product turns **Degraded**: p95 about 3.2 s, errors still 0%. Throttled reads are retried, so they are slow rather than failed | Product's latency |
-| T+9:50 | The incident opens | **Database throttling detected**, about 99% confidence, Product affected (Product and Cart on 2026-12-01), AI severity pending | |
-| T+10:30 | Bedrock's diagnosis is stored (about 30–40 s per call) | AI severity, the AI diagnosis page and the ground-truth match appear | The incident, AI diagnosis and ground-truth pages, **now**: they empty when the incident closes |
-| T+11:00 | The throttling ends | Product recovers on screen about 2 minutes later | |
-| T+16:00 | The first run ends; the cascade's run starts, with 5 minutes of warm-up | | |
-| T+16:10 | The incident closes | **No active incident** | |
-| T+21:00 | The cascade starts with a traffic spike | | |
-| T+22:25 | Database throttling joins | | |
-| T+23:30 | Order slows down (200–500 ms added) | | |
-| T+24:25 | Retry amplification joins | | |
-| T+25:10 | The incident opens | **Traffic spike detected**: expected, because the spike ran alone in its first minutes | Say that it is about to change |
-| T+26:15 | The incident's type changes | **Cascading failure detected**, all four services affected, then its AI severity once the new diagnosis is stored (High on both days) | The cascade's incident, AI diagnosis, ground-truth and timeline pages, before T+37 |
-| T+31:00 | All the cascade's faults end | | |
-| T+36:00 | The cascade's run ends | | |
-| T+37:10 | The incident closes | **No active incident**, all services healthy | |
+If no incident has opened by **T+12 (slot 6:00)**, switch to the recording rather than wait (M10-2's rule).
 
 **Timing to plan the narration around:**
 
-- **The incident, AI diagnosis, ground-truth and timeline pages show an incident only while it is open:** about
-  6 minutes for the database throttling (T+9:50 to T+16:10) and 12 for the cascade (T+25:10 to T+37:10). An
-  incident closes about 5 minutes after its fault ends, so a longer `--duration` keeps it on screen longer.
-- **The healthy segment** is the stretch after the 6-minute warm-up and before the fault reaches the console:
-  T+6 to T+8. The numbers already look healthy from T+2. For a longer healthy segment, raise `--baseline`, which
-  starts the fault later.
-- **The cascade reads "Traffic spike detected" for about a minute** before it turns into "Cascading failure
-  detected". Say so on stage, or wait for the change before showing it.
+- **The incident, AI diagnosis, ground-truth and timeline pages show an incident only while it is open:** from
+  about slot 4:40 (once the diagnosis is in) to slot 13:00, a little over 8 minutes. An incident closes about
+  5 minutes after its fault ends, so a longer `--duration` keeps it on screen longer.
+- **Press Enter when the clock's seconds read :00 to :30.** The fault starts exactly 6 minutes after Enter, at the
+  same second of the minute. If its first minute holds less than about 20 seconds of fault, the classifier doesn't
+  count that minute, and the incident opens a minute later: at T+10:03 when Enter was pressed at :46 (2026-12-04),
+  against T+9:09 to T+9:17 in the three takes where it was pressed at :31 to :39.
+- **The healthy segment (§15 Part 1)** is live only from about slot −4:00 to slot 2:00, when the fault reaches the
+  console. So the script either opens on the console, or shows the healthy part from the recording.
+- **The detector also flags minutes the classifier calls normal:** the first minutes after idle time, the 2–3
+  minutes after a fault, a fault's first partial minute, a run's last partial minute, and now and then a lone
+  minute. They never open an incident, because a minute counts only when the detector flags it *and* the
+  classifier names a fault: the classifier is the safeguard. The console doesn't show these flags.
+
+### The recording take: both incidents
+
+M10-2's fallback recording (Rachel, 2026-12-05; the link is on #40) carries the cascade, because a live cascade
+would open after the slot ends. To rehearse both incidents, or make a new recording, chain the cascade straight
+after the throttling: its own warm-up is only 5 minutes, and the first run's recovery traffic covers the rest.
+
+```bash
+bash drive.sh run demo \
+  start-incident --type db-throttling --intensity 0.7 --band 3.5 4.5 --duration 480 --baseline 360 --created-by m10-demo -- \
+  start-cascade --spec simulator/cascades/example.json --created-by m10-demo
+```
+
+The two runs take 39 minutes. The throttling's times are the ones above, and then, measured in Rachel's two takes
+(the cascade's fault start times vary by up to about 15 seconds):
+
+| Time | What happens | What the console shows |
+|---|---|---|
+| T+19:00 | The throttling's run ends; the cascade's run starts, with 5 minutes of warm-up | |
+| T+24:00 | The cascade starts with a traffic spike | |
+| T+25:20 | Database throttling joins | |
+| T+26:25 | Order slows down (200–500 ms added) | |
+| T+27:20 | Retry amplification joins | |
+| T+28:10 | The incident opens | **Traffic spike detected**: expected, because the spike ran alone in its first minutes |
+| T+29:15 | The incident's type changes | **Cascading failure detected**, all four services affected, then its AI severity once the new diagnosis is stored (High in all four cascades so far) |
+| T+34:00 | All the cascade's faults end | |
+| T+39:00 | The cascade's run ends | |
+| T+40:15 to T+41:00 | The incident closes | **No active incident**, all services healthy |
+
+About the cascade:
+
+- **It reads "Traffic spike detected" for about a minute** before it turns into "Cascading failure detected".
+  Say so on stage, or wait for the change before showing it.
 - **The minute just after the cascade's faults end can be classified as one of its faults** (database throttling,
   at 52% confidence, on 2026-12-01). That minute is healthy, but some of the models' inputs average the last
   3 minutes, which still hold the cascade. The minute joins the open incident without changing its type, so the
   console keeps showing "Cascading failure detected", and the incident closes a minute later than it otherwise
   would. The cascades on 2026-11-08 and 2026-11-26 did the same.
-- **The detector also flags minutes the classifier calls normal:** the first minutes after idle time, the 2–3
-  minutes after a fault, a fault's first partial minute, a run's last partial minute, and now and then a lone
-  minute. They never open an incident, because a minute counts only when the detector flags it *and* the
-  classifier names a fault: the classifier is the safeguard. The console doesn't show these flags.
 
 ## 4. Between takes
 
@@ -169,7 +198,7 @@ bash drive.sh status            # lock: free, tmux: none
 bash drive.sh abort demo
 ```
 
-It takes up to about 1½ minutes, and stops the cascade chained after it too. It ends like this:
+It takes up to about 1½ minutes, and stops a cascade chained after it too. It ends like this:
 
 ```text
 exp-20261126T171715Z-43d6 ABORTED
@@ -188,8 +217,8 @@ fails on its first message while winding down, before it releases the lock, and 
 
 **Retakes.** Give each one a new session name, so its log stays separate:
 
-- **The whole demo again:** the same command, as `bash drive.sh run demo2 ...`.
-- **Only the database throttling:** the first `start-incident` line alone.
+- **The demo take again:** the same command, as `bash drive.sh run demo2 ...`.
+- **Both incidents:** the recording take's command (§3).
 - **Only the cascade:** put a 2-minute run with no fault in front of it, so the traffic runs 7 minutes before the
   spike. This one has been checked with `--dry-run` only: try it in a dry run (M10-6) before relying on it.
 
@@ -210,7 +239,7 @@ fails on its first message while winding down, before it releases the lock, and 
 | The lock is held, and `status` shows `tmux: none` | A run died without releasing it, for example after a Ctrl-C | `bash drive.sh run fix cleanup --force`: it deletes leftover faults and releases the lock (`deleted N fault(s)`, `released the lock of ...`). Only when no tmux session is listed: on a live run, `--force` breaks it. Otherwise the lock frees itself 5 minutes after the dead run's planned end |
 | **Incident active** before any fault | An incident left open by an earlier run | It closes within about 5 minutes of traffic starting. Wait for it before the healthy segment |
 | **No data**, or a stale connection chip, for more than a minute or two | The pipeline or the API is late | Press Refresh. If it stays, switch to the fallback |
-| No incident by about T+12 | Detection didn't fire | Talk over the Overview, then switch to the fallback for the reveal |
+| No incident by T+12 (slot 6:00) | Detection didn't fire | Switch to the recording rather than wait |
 | Anything else going wrong live | | Switch to the fallback (`?source=mock`, or M10-2's recording). Let the run finish on its own: there is nothing to clean up |
 
 ## 5. After the demo
@@ -244,7 +273,7 @@ What things cost (measured: [`COST_AND_PERFORMANCE.md`](COST_AND_PERFORMANCE.md)
 |---|---|
 | The system idle, until the teardown | About $0.84 a day |
 | One run's traffic | About $0.28 |
-| One Bedrock diagnosis | About $0.035; 1 to 5 per incident (1 for the database throttling, 2 for the cascade, on both 2026-11-26 and 2026-12-01) |
+| One Bedrock diagnosis | About $0.035; 1 to 5 per incident (usually 1 for the database throttling, and 2 when its first diagnosis fails the self-check and is asked for again; 2 for the cascade) |
 | The runner while it is on | About $0.07 an hour |
 | The healthy check | About $0.50 |
 | A take at its worst | About $1.30 |
@@ -252,7 +281,8 @@ What things cost (measured: [`COST_AND_PERFORMANCE.md`](COST_AND_PERFORMANCE.md)
 
 **What keeps a take cheap is that everything is bounded before it starts**, not the budget alerts:
 
-- Every run has a fixed length (16 and 20 minutes here), and the lock allows only one at a time. A cascade is
+- Every run has a fixed length (19 minutes for the demo take, 20 for a cascade), and the lock allows only one at a
+  time. A cascade is
   cut off at 30 minutes whatever its spec says (`cascade.MAX_RUN_S`).
 - Bedrock is called 1 to 5 times per incident, and the incident store handles one minute at a time (reserved
   concurrency 1), so a burst of minutes can't fan out into a burst of calls.
@@ -329,7 +359,20 @@ Linu's own laptop: §2's checks and healthy check, §3's take and §5's stop. Ea
 | `exp-20261201T151531Z-ca3a`: the database throttling | `live_check` passed: one incident, `DATABASE_THROTTLING`, 15:21 to 15:27 UTC, Product and Cart affected, 1 Bedrock call, detection 197 s |
 | `exp-20261201T153132Z-6eb6`: the cascade, chained after it | `live_check` passed: one incident, `TRAFFIC_SPIKE` for its first minute, then `CASCADING_FAILURE`, 15:37 to 15:48 UTC, 2 Bedrock calls, detection 258 s. The 15:47 minute, after the faults ended, was classified as database throttling and counted ("Timing to plan the narration around") |
 
-The incidents opened and closed within about a minute of the times in §3. The runner was stopped at 15:57 UTC with
-the lock free. What Linu found unclear or missing is folded into this runbook: the console in a second terminal,
-the time each step takes, what to show when, checking progress during a take, the two notes on the classifier
-and the detector, and checking each run afterwards.
+The incidents opened and closed within about a minute of the 2026-11-26 takes. The runner was stopped at 15:57 UTC
+with the lock free. What Linu found unclear or missing is folded into this runbook: the console in a second
+terminal, the time each step takes, what to show when, checking progress during a take, the two notes on the
+classifier and the detector, and checking each run afterwards.
+
+**The demo-day take and the recording (2026-12-04 and 05).** The 15-minute slot led M10-2 to a throttling-only
+demo take with `--duration 480`, started 6 minutes before the slot, and a recording that carries the cascade.
+Rachel ran the recording take twice, each chained throttling and cascade after a healthy check, and every run
+passed `live_check`, run independently:
+
+| Run | What it showed |
+|---|---|
+| `exp-20261204T185546Z-638c`: the throttling, Enter at 18:55:46 UTC | One `DATABASE_THROTTLING` incident, 19:02 to 19:10 UTC (the fault's first minute held 14 s of fault and didn't count). On screen from T+10:03, diagnosis by T+10:39 (1 Bedrock call), closed T+19:03. Product affected, AI severity High |
+| `exp-20261204T191447Z-0076`: the cascade, chained after it | One incident, `TRAFFIC_SPIKE` from T+28:04, then `CASCADING_FAILURE`; closed T+41:02, 2 Bedrock calls, AI severity High. The screen recording came out mostly black, so it was retaken |
+| `exp-20261205T014300Z-a16b`: the healthy check before the retake | No incident, no Bedrock call |
+| `exp-20261205T021335Z-0fa0`: the throttling, Enter at 02:13:35 UTC | One `DATABASE_THROTTLING` incident, 02:19 to 02:28 UTC. On screen from T+9:14, AI severity (Low) by T+10:15; its first diagnosis failed the self-check and was asked for again (2 Bedrock calls). Closed T+19:14. Product and Payment affected |
+| `exp-20261205T023236Z-0cf4`: the cascade, chained after it | One incident, `TRAFFIC_SPIKE` from T+28:16, `CASCADING_FAILURE` by T+29:21; closed T+40:13, 2 Bedrock calls, AI severity High. The screen recording of this retake, both runs, is the fallback (37:42 long) |
