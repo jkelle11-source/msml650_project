@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from genai import self_check
 from genai.contract import MAX_FINDING_CHARS, MAX_REVISION_FINDINGS, SERVICES
-from incidents.builder import incident_id
+from incidents.builder import incident_id, new_evidence
 
 PK = "INCIDENT"
 MAX_CALLS = 5
@@ -67,6 +67,7 @@ def open_record(state, prediction, services, model, experiment_id=None):
         "diagnosis_for_type": None,
         "bedrock_calls": 0,
         "retried_for": [],
+        "reasked_for": [],
         "diagnosis_error": None,
         "evidence_metrics": None,
         "self_check": None,
@@ -162,6 +163,30 @@ def retried(record, call_type):
     return new
 
 
+def evidence_kept(record, reply):
+    """True when a re-ask's reply (call_reason "evidence") replaces the stored diagnosis: always, unless the
+    reply would be held back from the dashboard (HOLD_KINDS) while the stored one is shown. A diagnosis made
+    from the fault's own signals beats one made before they showed, but not at the cost of showing none."""
+    return held_back(record) or not finding_kinds(reply.get("self_check")) & set(HOLD_KINDS)
+
+
+def with_reask(record, call_type, reply, stored_at, diagnosis_input):
+    """A re-ask's reply (call_reason "evidence"). Its diagnosis replaces the stored one when evidence_kept;
+    otherwise the stored one stays and only the call is counted. Either way the type's one re-ask is used."""
+    if evidence_kept(record, reply):
+        return reasked(with_diagnosis(record, call_type, reply, stored_at, diagnosis_input), call_type)
+    new = copy.deepcopy(record)
+    new["bedrock_calls"] = record["bedrock_calls"] + 1
+    return reasked(new, call_type)
+
+
+def reasked(record, call_type):
+    """The record with call_type's one re-ask used (also when the re-ask's call failed)."""
+    new = copy.deepcopy(record)
+    new["reasked_for"] = list(record.get("reasked_for") or []) + [call_type]
+    return new
+
+
 def revision(record):
     """What a retry asks Bedrock to fix (genai.contract.validate_revision): the stored answer, as Bedrock
     gave it (the diagnosis's bullets with the metrics each cites), and its self-check findings, but not
@@ -188,13 +213,17 @@ def clean(check):
     return finding_kinds(check) <= {"severity"}
 
 
-def call_reason(record, state):
+def call_reason(record, state, fresh_input=None):
     """Why to call Bedrock on this counted minute of an open incident, or None. Never once MAX_CALLS
     calls have been made.
 
     "type": the stored diagnosis isn't for the incident's current type. That is when the incident
     opens (no diagnosis yet), when its type changes, and on the next counted minute after a failed
     call, so one failure doesn't leave the console on "Severity pending" for the rest of the incident.
+    "evidence": it is, but this minute's input (fresh_input, builder.build_input on this minute) shows
+    one of the type's own signals moving that the stored diagnosis's input didn't (builder.new_evidence),
+    and the type hasn't had its one re-ask. It comes before "retry": a flagged diagnosis made before the
+    fault's signals showed is better replaced from the new evidence than retried on the old.
     "retry": it is, but its self-check found one of RETRY_KINDS (a number, time, service, claim or
     citation the input doesn't support, or causal or ordering wording), and the type
     hasn't had its one retry; so retries can't use up the calls a later type change needs. A retry
@@ -204,6 +233,10 @@ def call_reason(record, state):
         return None
     if record["diagnosis_for_type"] != state["incident_type"]:
         return "type"
+    if (fresh_input is not None
+            and state["incident_type"] not in (record.get("reasked_for") or [])
+            and new_evidence(record.get("diagnosis_input"), fresh_input)):
+        return "evidence"
     if (state["incident_type"] not in (record.get("retried_for") or [])
             and record.get("diagnosis_input") is not None
             and finding_kinds(record.get("self_check")) & set(RETRY_KINDS)):
@@ -211,9 +244,9 @@ def call_reason(record, state):
     return None
 
 
-def wants_bedrock(record, state):
+def wants_bedrock(record, state, fresh_input=None):
     """True when call_reason gives a reason. Called only on counted minutes of an open incident."""
-    return call_reason(record, state) is not None
+    return call_reason(record, state, fresh_input) is not None
 
 
 def held_back(record):
