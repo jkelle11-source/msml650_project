@@ -168,7 +168,7 @@ def process(event, deps):
     rec = None
     if "opened" in changes:
         baseline = affected.baseline(state["recent_normal"])
-        services = affected.affected_services(baseline, window)
+        services = affected.affected_services(baseline, window, new["incident_type"])
         rec = record.open_record(new, prediction, services, payload["model"], _experiment(deps, now))
         deps.put_record(rec)
     elif new["status"] == "OPEN" and incident.counts(prediction):

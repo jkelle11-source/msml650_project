@@ -581,6 +581,33 @@ def test_crossing_names_only_the_services_past_a_line_and_can_be_empty():
     assert affected.crossing(QUIET, _minute(order_p95_latency_ms=259.0)) == []
 
 
+THROTTLE_OPENING = _minute(product_db_consumed_read_capacity=57207.0, cart_request_rate=2.25)   # live, 2026-12-01
+
+
+def test_a_throttling_incident_counts_a_table_whose_consumed_reads_jumped():
+    base = {**QUIET, "product_db_consumed_read_capacity": 450.0}
+    # Before: no throttle count yet, so nothing crossed and the fallback named Cart.
+    assert affected.affected_services(base, THROTTLE_OPENING) == ["cart-service"]
+    assert affected.affected_services(base, THROTTLE_OPENING, "DATABASE_THROTTLING") == ["product-service"]
+
+
+@pytest.mark.parametrize("incident_type, consumed, expected", [
+    ("DATABASE_THROTTLING", 900.0, ["product-service"]),       # 2x is the line
+    ("DATABASE_THROTTLING", 899.0, ["cart-service"]),
+    ("TRAFFIC_SPIKE", 57207.0, ["cart-service"]),              # only throttling's own signals
+])
+def test_the_type_s_rise_line(incident_type, consumed, expected):
+    base = {**QUIET, "product_db_consumed_read_capacity": 450.0}
+    current = {**THROTTLE_OPENING, "product_db_consumed_read_capacity": consumed}
+    assert affected.affected_services(base, current, incident_type) == expected
+
+
+def test_a_type_s_rise_on_a_service_without_a_table_is_ignored():
+    base = {**QUIET, "payment_db_consumed_read_capacity": 10.0}
+    current = _minute(payment_db_consumed_read_capacity=5000.0, order_p95_latency_ms=400.0)
+    assert affected.affected_services(base, current, "DATABASE_THROTTLING") == ["order-service"]
+
+
 def test_columns_a_service_has_no_are_ignored():
     # Payment has no table: a stray payment_read_throttle_events can't mark it.
     got = affected.affected_services(QUIET, _minute(payment_read_throttle_events=5, order_p95_latency_ms=400.0))

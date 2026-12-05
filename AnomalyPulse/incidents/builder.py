@@ -79,7 +79,7 @@ def _round(value):
 
 
 def build_input(state, base, window):
-    services = affected.affected_services(base, window)
+    services = affected.affected_services(base, window, state["incident_type"])
     signals = TYPE_SIGNALS.get(state["incident_type"], ())
     picked = []
     for service in services:
