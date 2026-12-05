@@ -593,3 +593,127 @@ def test_a_revision_the_contract_refuses_is_stored_as_an_error_and_never_sent():
     rec = deps.records[ws(2)]
     assert len(deps.explain_calls) == 1 and rec["diagnosis_error"]["type"] == "BadInput"
     assert rec["diagnosis"] is not None and rec["retried_for"] == ["DEPENDENCY_FAILURE"]
+
+
+# Re-asking Bedrock when the type's own signals show after the incident opened (call_reason "evidence").
+# The shape of 2026-12-01's throttling incident: its first counted minute held 29 s of fault, before the
+# injector had spent DynamoDB's banked capacity, so Products had no throttled reads and no service crossed
+# a line; affected_services fell back to the biggest rise (Cart's request rate, 2.25 against 2.0). The
+# next minute had 5,484 throttled reads.
+THROTTLING = "DATABASE_THROTTLING"
+
+
+def db_window(start, consumed=450.0, throttled=0.0, read_throttles=0.0, write_throttles=0.0,
+              product_p95=20.0, db_p95=5.0, cart_rate=2.0):
+    w = window(start)
+    w.update({"product_p95_latency_ms": product_p95, "product_db_latency_ms_p95": db_p95,
+              "product_db_consumed_read_capacity": consumed, "product_throttled_requests": throttled,
+              "product_read_throttle_events": read_throttles, "product_write_throttle_events": write_throttles,
+              "cart_request_rate": cart_rate, "cart_db_latency_ms_p95": 5.0, "cart_db_consumed_read_capacity": 0.0,
+              "cart_throttled_requests": 0.0, "cart_read_throttle_events": 0.0, "cart_write_throttle_events": 0.0})
+    return w
+
+
+def partial_minute(m):
+    """Only the injector's own reads show (127x the read capacity); nothing crosses; Cart rises most."""
+    return db_window(ws(m), consumed=57210.0, cart_rate=2.25)
+
+
+def throttled_minute(m, write_throttles=0.0):
+    return db_window(ws(m), consumed=21090.0, throttled=3615.0, read_throttles=5484.0,
+                     write_throttles=write_throttles, product_p95=3199.0, db_p95=3199.0, cart_rate=1.7)
+
+
+def opened_on(deps, first):
+    feed(deps, 0, win=db_window(ws(0)))
+    feed(deps, 1, win=db_window(ws(1)))
+    feed(deps, 2, THROTTLING, first)
+
+
+def given(evidence, service, metric):
+    return next((m["current"] for m in evidence["metrics"] if (m["service"], m["metric"]) == (service, metric)), None)
+
+
+def test_an_incident_opened_before_its_signals_showed_is_asked_again_once_they_do():
+    deps = FakeDeps()
+    opened_on(deps, partial_minute(2))
+    first = deps.explain_calls[0]
+    assert first["affected_services"] == ["cart-service"] and builder.moved_signals(first) == set()
+    deps.reply = {**REPLY, "diagnosis": {**REPLY["diagnosis"], "summary": "Products is throttling reads"}}
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    assert len(deps.explain_calls) == 2 and deps.revisions[1] is None          # a new input, not a retry
+    second = deps.explain_calls[1]
+    assert second["affected_services"] == ["product-service"] and second["window_start"] == ws(3)
+    assert given(second, "product-service", "read_throttle_events") == 5484.0
+    assert given(second, "product-service", "throttled_requests") == 3615.0
+    rec = deps.records[ws(2)]
+    assert rec["diagnosis"]["summary"] == "Products is throttling reads" and rec["diagnosis_input"] == second
+    assert rec["bedrock_calls"] == 2 and rec["reasked_for"] == [THROTTLING] and rec["retried_for"] == []
+    assert rec["latency"]["diagnosis_to_stored_s"] == 12.75   # the first diagnosis's (the re-ask's: 72.75)
+    assert {"event": "incident_reask", "incident_id": rec["incident_id"], "for_type": THROTTLING,
+            "kept": True, "found": []} in deps.lines
+
+
+def test_the_re_ask_happens_once_per_type():
+    deps = FakeDeps()
+    opened_on(deps, partial_minute(2))
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    feed(deps, 4, THROTTLING, throttled_minute(4, write_throttles=12.0))       # a signal that is new again
+    assert len(deps.explain_calls) == 2 and deps.records[ws(2)]["bedrock_calls"] == 2
+
+
+def test_no_re_ask_when_the_first_minute_already_had_the_signals():
+    """2026-12-04's shape: Enter at :46, so the first counted minute was a full minute of throttling."""
+    deps = FakeDeps()
+    opened_on(deps, throttled_minute(2))
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    assert len(deps.explain_calls) == 1 and deps.records[ws(2)]["reasked_for"] == []
+
+
+def test_a_type_with_no_signals_of_its_own_is_never_re_asked():
+    deps = FakeDeps()
+    feed(deps, 0, win=db_window(ws(0)))
+    feed(deps, 1, win=db_window(ws(1)))
+    feed(deps, 2, "TRAFFIC_SPIKE", partial_minute(2))
+    feed(deps, 3, "TRAFFIC_SPIKE", throttled_minute(3))
+    assert len(deps.explain_calls) == 1
+
+
+def test_new_evidence_comes_before_a_retry_of_the_old_input():
+    """2026-12-05's shape: the first diagnosis, from Payment's flat metrics, failed its self-check. The
+    old code retried it on the same input; new evidence replaces it instead."""
+    deps = FakeDeps()
+    deps.reply = flagged(NUMBER)
+    opened_on(deps, partial_minute(2))
+    deps.reply = REPLY
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    assert len(deps.explain_calls) == 2 and deps.revisions[1] is None
+    assert deps.explain_calls[1]["affected_services"] == ["product-service"]
+    rec = deps.records[ws(2)]
+    assert rec["diagnosis"] == REPLY["diagnosis"] and rec["self_check"] == {"passed": True}
+    assert rec["reasked_for"] == [THROTTLING] and rec["retried_for"] == []
+
+
+def test_a_re_ask_that_would_be_held_back_leaves_the_shown_diagnosis():
+    deps = FakeDeps()
+    opened_on(deps, partial_minute(2))
+    deps.reply = flagged(WORDING, summary="held")
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    rec = deps.records[ws(2)]
+    assert rec["diagnosis"] == REPLY["diagnosis"] and rec["diagnosis_input"] == deps.explain_calls[0]
+    assert rec["bedrock_calls"] == 2 and rec["reasked_for"] == [THROTTLING]
+    assert deps.lines[-1] == {"event": "incident_reask", "incident_id": rec["incident_id"],
+                              "for_type": THROTTLING, "kept": False, "found": ["wording"]}
+
+
+def test_a_failed_re_ask_keeps_the_diagnosis_and_is_not_repeated():
+    deps = FakeDeps()
+    opened_on(deps, partial_minute(2))
+    deps.fail = core.ExplainError("ThrottlingException", "slow down")
+    feed(deps, 3, THROTTLING, throttled_minute(3))
+    deps.fail = None
+    feed(deps, 4, THROTTLING, throttled_minute(4))
+    rec = deps.records[ws(2)]
+    assert len(deps.explain_calls) == 2 and rec["diagnosis"] == REPLY["diagnosis"]
+    assert rec["diagnosis_error"]["type"] == "ThrottlingException" and rec["reasked_for"] == [THROTTLING]
+    assert deps.lines[-1]["event"] != "incident_reask" or deps.lines[-1].get("error") == "ThrottlingException"

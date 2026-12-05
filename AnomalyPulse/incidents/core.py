@@ -99,6 +99,15 @@ def retry_line(rec, call_type, before, reply, error, kept=False):
     return {**line, "kept": kept, "found": sorted(record.finding_kinds(reply.get("self_check")))}
 
 
+def reask_line(rec, call_type, reply, error, kept=False):
+    """One log line per re-ask (call_reason "evidence"): the re-ask's finding kinds (or its error), and
+    whether its diagnosis replaced the stored one (kept: record.evidence_kept)."""
+    line = {"event": "incident_reask", "incident_id": rec["incident_id"], "for_type": call_type}
+    if error:
+        return {**line, "kept": False, "error": error["type"]}
+    return {**line, "kept": kept, "found": sorted(record.finding_kinds(reply.get("self_check")))}
+
+
 def _explain(rec, state, baseline, window, prediction, deps, reason="type"):
     """Call Bedrock for the incident's current type and store what comes back. reason: record.call_reason's."""
     call_type = state["incident_type"]
@@ -125,10 +134,16 @@ def _explain(rec, state, baseline, window, prediction, deps, reason="type"):
         rec = record.with_error(rec, call_type, error)
         if reason == "retry":
             rec = record.retried(rec, call_type)
+        elif reason == "evidence":
+            rec = record.reasked(rec, call_type)
     elif reason == "retry":
         kept = record.retry_kept(rec, reply)            # judged against the flagged record, before it changes
         stored = deps.now() if kept else None
         rec = record.with_retry(rec, call_type, reply, stored and _iso(stored), evidence)
+    elif reason == "evidence":
+        kept = record.evidence_kept(rec, reply)         # judged against the stored record, before it changes
+        stored = deps.now() if kept else None
+        rec = record.with_reask(rec, call_type, reply, stored and _iso(stored), evidence)
     else:
         stored = deps.now()
         rec = record.with_diagnosis(rec, call_type, reply, _iso(stored), evidence)
@@ -137,6 +152,8 @@ def _explain(rec, state, baseline, window, prediction, deps, reason="type"):
         deps.emit(metric_line(prediction, rec, stored, reply))
     if reason == "retry":
         deps.emit(retry_line(rec, call_type, before, reply, error, kept))
+    elif reason == "evidence":
+        deps.emit(reask_line(rec, call_type, reply, error, kept))
     return rec
 
 
@@ -177,9 +194,13 @@ def process(event, deps):
             rec = record.refresh(rec, new, affected.crossing(baseline, window))
             deps.put_record(rec)
 
-    # On open, on a type change, and on the next counted minute after a failed call; and once per type
+    # On open, on a type change, and on the next counted minute after a failed call; once per type when a
+    # later minute shows the type's own signals moving that the diagnosis's input didn't; and once per type
     # after a diagnosis flagged for something the input doesn't support or its wording (record.call_reason).
-    reason = record.call_reason(rec, new) if rec is not None else None
+    fresh = None
+    if rec is not None and rec.get("diagnosis_input") is not None and rec["diagnosis_for_type"] == new["incident_type"]:
+        fresh = builder.build_input(new, baseline, window)
+    reason = record.call_reason(rec, new, fresh) if rec is not None else None
     if reason:
         _explain(rec, new, baseline, window, prediction, deps, reason)
 

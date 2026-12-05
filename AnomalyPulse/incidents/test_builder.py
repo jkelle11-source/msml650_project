@@ -199,3 +199,42 @@ def test_the_types_own_signals_rank_with_the_moved_metrics_before_context():
     result = builder.build_input(state(), base, win)
     order = refs(result)
     assert order.index(("order-service", "dependency_latency_ms_mean")) < order.index(("order-service", "request_rate"))
+
+
+# moved_signals / new_evidence: what the re-ask (record.call_reason "evidence") compares.
+def _input(typ, *metrics):
+    return {"incident_type": typ, "metrics": [
+        {"service": s, "metric": m, "baseline": b, "current": c, "unit": "x"} for s, m, b, c in metrics]}
+
+
+def test_moved_signals_are_the_types_own_signals_that_crossed_a_line():
+    given = _input("DATABASE_THROTTLING",
+                   ("product-service", "db_consumed_read_capacity", 450.0, 57210.0),   # 127x: moved
+                   ("product-service", "throttled_requests", 0.0, 0.0),               # a count of 0: not
+                   ("product-service", "db_latency_ms_p95", 5.0, 9.0),                # 1.8x: under 2x
+                   ("product-service", "p95_latency_ms", 20.0, 3199.0))               # moved, not a signal
+    assert builder.moved_signals(given) == {("product-service", "db_consumed_read_capacity")}
+
+
+def test_a_count_needs_no_baseline_and_a_ratio_needs_one():
+    given = _input("DATABASE_THROTTLING", ("product-service", "read_throttle_events", None, 3.0),
+                   ("product-service", "db_consumed_read_capacity", None, 57210.0))
+    assert builder.moved_signals(given) == {("product-service", "read_throttle_events")}
+
+
+def test_new_evidence_is_a_signal_that_moved_now_and_not_before():
+    stored = _input("DATABASE_THROTTLING", ("product-service", "db_consumed_read_capacity", 450.0, 57210.0),
+                    ("product-service", "throttled_requests", 0.0, 0.0))
+    fresh = _input("DATABASE_THROTTLING", ("product-service", "db_consumed_read_capacity", 450.0, 21090.0),
+                   ("product-service", "throttled_requests", 0.0, 3615.0))
+    assert builder.new_evidence(stored, fresh)
+    assert not builder.new_evidence(fresh, stored)            # nothing moved in stored that fresh lacked
+    assert not builder.new_evidence(fresh, fresh)
+
+
+def test_no_new_evidence_across_types_or_without_a_stored_input():
+    fresh = _input("DATABASE_THROTTLING", ("product-service", "throttled_requests", 0.0, 3615.0))
+    assert not builder.new_evidence(None, fresh)
+    assert not builder.new_evidence(_input("TRAFFIC_SPIKE"), fresh)
+    assert not builder.new_evidence(_input("TRAFFIC_SPIKE"),
+                                    _input("TRAFFIC_SPIKE", ("product-service", "request_rate", 15.0, 90.0)))
