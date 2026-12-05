@@ -110,3 +110,27 @@ def build_input(state, base, window):
         "affected_services": services,
         "metrics": metrics,
     }
+
+
+def moved_signals(diagnosis_input):
+    """The (service, metric) pairs among the incident type's own signals (TYPE_SIGNALS) that moved in an
+    input build_input made, judged from the input's own baseline and current by the same lines (_moved)."""
+    signals = TYPE_SIGNALS.get(diagnosis_input["incident_type"], ())
+    return {(m["service"], m["metric"]) for m in diagnosis_input["metrics"]
+            if m["metric"] in signals and _number(m["current"])
+            and _moved(m["metric"], m["baseline"] if _number(m["baseline"]) else None, m["current"])}
+
+
+def new_evidence(stored, fresh):
+    """True when `fresh` (build_input on a later counted minute) shows one of the incident type's own
+    signals moving that `stored` (the input the stored diagnosis was made from) did not, for the same type.
+
+    An incident opens on its first counted minute, and when a fault starts partway through a minute,
+    that minute can count before the fault's own signals show: the database-throttling injector first
+    spends DynamoDB's banked capacity (about 30 s), so the first minute had no throttled reads and no
+    service crossed any line (2026-12-01 and 05: Bedrock was given Cart's or Payment's flat metrics,
+    and Products' 5,000 throttled reads a minute came one minute later). Types with no signals of their
+    own (a traffic spike, a cascade) never have new evidence."""
+    if not stored or stored.get("incident_type") != fresh["incident_type"]:
+        return False
+    return bool(moved_signals(fresh) - moved_signals(stored))

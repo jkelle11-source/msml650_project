@@ -53,11 +53,12 @@ def new(experiment_id=None):
 def test_an_opened_record_has_the_agreed_fields():
     assert set(new()) == {"pk", "sk", "incident_id", "status", "ended_at", "prediction", "diagnosis",
                           "diagnosis_input", "diagnosis_for_type", "bedrock_calls", "retried_for",
-                          "diagnosis_error", "evidence_metrics", "self_check", "runbook", "latency"}
+                          "reasked_for", "diagnosis_error", "evidence_metrics", "self_check", "runbook",
+                          "latency"}
     r = new()
     assert (r["pk"], r["sk"], r["status"], r["ended_at"]) == ("INCIDENT", STARTED, "OPEN", None)
     assert r["incident_id"] == "inc-20261030T143200Z" and r["diagnosis"] is None and r["bedrock_calls"] == 0
-    assert r["diagnosis_input"] is None and r["retried_for"] == []
+    assert r["diagnosis_input"] is None and r["retried_for"] == [] and r["reasked_for"] == []
 
 
 def test_prediction_is_exactly_the_dashboards_shape():
@@ -307,3 +308,16 @@ def test_the_findings_a_retry_sends_are_bounded():
 def test_a_record_with_no_stored_input_is_not_retried():
     done = record.with_diagnosis(new(), "DEPENDENCY_FAILURE", flagged(NUMBER), DIAGNOSED, INPUT)
     assert record.call_reason({**done, "diagnosis_input": None}, STATE) is None
+
+
+def test_no_re_ask_once_the_calls_are_used_up():
+    rec = {**new(), "diagnosis_for_type": "DATABASE_THROTTLING", "bedrock_calls": record.MAX_CALLS,
+           "diagnosis_input": {"incident_type": "DATABASE_THROTTLING", "metrics": []}}
+    fresh = {"incident_type": "DATABASE_THROTTLING", "metrics": [
+        {"service": "product-service", "metric": "throttled_requests", "baseline": 0.0, "current": 3615.0,
+         "unit": "count/min"}]}
+    state = {"incident_type": "DATABASE_THROTTLING"}
+    assert record.call_reason(rec, state, fresh) is None
+    assert record.call_reason({**rec, "bedrock_calls": 1}, state, fresh) == "evidence"
+    assert record.call_reason({**rec, "bedrock_calls": 1}, state) is None       # no fresh input: no check
+    assert record.call_reason({**rec, "bedrock_calls": 1, "reasked_for": ["DATABASE_THROTTLING"]}, state, fresh) is None

@@ -36,6 +36,22 @@ dashboard reads in the Incidents table.
    [`INCIDENT_FEED.md`](INCIDENT_FEED.md)); otherwise the flagged one stays. Each retry writes an
    `incident_retry` log line: the flagged diagnosis's finding kinds, the retry's (or its error), and whether
    it was kept.
+
+   **Re-asked once the type's own signals show (2026-12-05).** Also once per incident type, on a counted
+   minute whose input shows one of the type's own signals (`builder.TYPE_SIGNALS`) moving that the stored
+   diagnosis's input didn't (`builder.new_evidence`), Bedrock is asked again with this minute's input. This
+   comes before a retry. An incident opens on its first counted minute, and when a fault starts partway
+   through a minute, that minute can count before the fault's own signals show. The database-throttling
+   injector first spends DynamoDB's banked capacity (about 30 s), so on 2026-12-01 and 05 the first minute
+   had no throttled reads, no service crossed a line, and `affected_services` fell back to the biggest rise
+   (Cart, then Payment): Bedrock named throttling from Cart's or Payment's flat metrics, and the 12-05 answer
+   failed its self-check. One minute later Products had 5,484 and 5,058 throttled reads. Replayed on the four
+   live throttling incidents' windows, the re-ask fires on 11-26, 12-01 and 12-05 (each with Products'
+   throttled reads) and not on 12-04, whose first counted minute was already a full minute of throttling.
+   Types with no signals of their own (a traffic spike, a cascade) are never re-asked. The re-ask's
+   diagnosis replaces the stored one unless it would be held back from the dashboard while the stored one is
+   shown (`record.evidence_kept`). Each re-ask writes an `incident_reask` log line (its finding kinds or its
+   error, and whether it was kept), and the type goes into `reasked_for`, also when the call failed.
 7. **State last.** The state item is written after everything else. If the Lambda dies before that, the retry
    repeats the minute (Bedrock may be called twice) instead of leaving an incident with no diagnosis and no
    retry.
@@ -55,7 +71,7 @@ the window builder's.
 | `diagnosis` | The dashboard's `diagnosis`, or `null` until Bedrock answers (or if it failed) |
 | `diagnosis_input` | The input that diagnosis was made from, as `validate_input` accepted it, for M8-4; `null` until a diagnosis is stored |
 | `diagnosis_for_type` | The incident type that diagnosis was made for |
-| `bedrock_calls`, `retried_for`, `diagnosis_error` | Calls so far (at most 5, retries included), the incident types whose flagged diagnosis has been asked for again, and the last call's error (`for_type`, `type`, `message`), cleared by a good call |
+| `bedrock_calls`, `retried_for`, `reasked_for`, `diagnosis_error` | Calls so far (at most 5, retries and re-asks included), the incident types whose flagged diagnosis has been asked for again, the incident types re-asked once their own signals showed (absent on records stored before 2026-12-05), and the last call's error (`for_type`, `type`, `message`), cleared by a good call |
 | `evidence_metrics`, `self_check`, `runbook` | The explanation Lambda's other outputs, for M8-4 |
 | `experiment_id` | The ground-truth reference (Tier-2), at the top level and never inside `prediction` or Bedrock's input. Absent for a real incident, with no experiment running |
 | `latency` | The first diagnosis's round trip: `window_end_to_diagnosis_s` (the first counted minute's end to its diagnosis), `diagnosis_to_stored_s` (that diagnosis, `detected_at`, to the first diagnosis stored), `bedrock_ms` (that call's) |
@@ -113,7 +129,7 @@ belong to one minute: the incident's first counted minute's end to its diagnosis
 
 ```bash
 cd AnomalyPulse
-python3 -m pytest incidents -q          # 219 tests; none reach AWS
+python3 -m pytest incidents -q          # 231 tests; none reach AWS
 cfn-lint infra/incidents/template.yaml  # no findings (cfn-lint 1.60.0, 2026-11-07)
 ```
 
