@@ -90,7 +90,11 @@ from the windows, by a fixed rule (`genai/affected.py`; decided 2026-11-02, M6-1
 incident record's prediction, and sends it here. A service is affected when, in the latest window, one of
 its own signals crosses the severity rubric's `MEDIUM` line (5xx share at least 0.01, p95 at least 2x its
 baseline, any throttle or dependency-error count above zero) or its request rate is at least 1.75x its
-baseline. If none does, it is the one service whose request rate or p95 rose most, so the list is never
+baseline. For a database-throttling incident, a service also counts when its table's consumed read or write
+capacity, or its DynamoDB p95, is at least 2x its baseline (2026-12-05, M10-4): the incident usually opens on
+the fault's first partial minute, when the Products table's consumed reads have jumped about 100x but no
+throttle count has landed yet, and on 2 of the 5 live takes before this (2026-12-01, 12-05) nothing crossed, so
+Bedrock got only Cart's or Payment's metrics and named throttling with none of its own. If none does, it is the one service whose request rate or p95 rose most, so the list is never
 empty. Only Tier-1 columns decide it, never the manifest.
 
 Calibrated on v1's 700 training and validation runs (2026-11-02; the test set was not read). Each run's
