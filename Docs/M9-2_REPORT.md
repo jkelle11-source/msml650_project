@@ -1,10 +1,11 @@
-# M9-2 report: detection and classification on the test set
+# Detection and classification on the test set
 
-**Status:** scored on the held-out test set (slots 701-1050), with the extreme slice (1051-1070) reported apart.
-**Owner:** Melisa · **Code:** `AnomalyPulse/ml/m9_2_metrics.py`, `AnomalyPulse/ml/m9_2_diagnostics.py` ·
-**Results:** `AnomalyPulse/ml/m9_2_results/` · **Reads:** [`TEST_SET.md`](TEST_SET.md),
-[`EVALUATION_INTEGRITY.md`](EVALUATION_INTEGRITY.md), [`DETECTION.md`](DETECTION.md),
-[`M5-3_REPORT.md`](M5-3_REPORT.md)
+**Code:** `AnomalyPulse/ml/m9_2_metrics.py`, `AnomalyPulse/ml/m9_2_diagnostics.py` · **Results:**
+`AnomalyPulse/ml/m9_2_results/`
+
+Scored on the held-out test set (slots 701–1050, [TEST_SET.md](TEST_SET.md)), with the extreme slice (1051–1070)
+reported apart. The models are in [DETECTION.md](DETECTION.md) and [M5-3_REPORT.md](M5-3_REPORT.md); how the test set
+was scored, and why, is in [Decisions/EVALUATION.md](../Decisions/EVALUATION.md).
 
 ## The short version
 
@@ -145,17 +146,17 @@ runner in the default mix, with a 6-minute warm-up and 23 minutes of traffic in 
 So one clean check doesn't show the forest will behave on stage. Don't count on it as a second filter there: in the
 first run, the classifier is what kept the system from opening an incident.
 
-## What this means for the other tickets
+## What it means
 
-- **M9-3:** report the workload-shift weakness beside the band result. The band claim holds for three of four fault
-  types, and dependency failure's drop is explained by the mix, not its bands.
-- **M9-6:** use `m9_2_results/metrics_m9_2.json` for the figures, and don't plot the forest's recall or latency as a
-  success.
-- **M10:** the demo runs the default mix from the runner, the conditions closest to training, but that doesn't guarantee
-  the forest behaves. Each healthy check records its flagged share
-  ([`M10_Final_Demo.md`](../Milestones/M10_Final_Demo.md), M10-1 and M10-6).
-- **Future work:** a real deployment must recalibrate the forest's cut-off when normal traffic changes. Any new cut-off
-  or retrained model needs fresh data and a new held-out set, because this test set has now been seen.
+- **The band claim holds for three of the four fault types,** and dependency failure's drop is explained by the
+  traffic mix, not its bands. The threshold-baseline report states the workload-shift weakness beside the band result
+  ([M9-3_REPORT.md](M9-3_REPORT.md)).
+- **The forest's recall and latency on this test set are not a success:** it flags every window. The figures don't
+  plot them as one ([M9-6_REPORT.md](M9-6_REPORT.md)).
+- **Live, the forest's behaviour varies even in the default mix from the runner,** the conditions closest to training.
+  Each of the demo's healthy checks records its flagged share ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md)).
+- **A real deployment must recalibrate the forest's cut-off when normal traffic changes.** Any new cut-off or retrained
+  model needs fresh data and a new held-out set, because this test set has now been seen.
 
 ## Reproducing
 

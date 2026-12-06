@@ -1,8 +1,8 @@
-# Cloud cost and operational performance (M9-4)
+# Cloud cost and operational performance
 
-What AnomalyPulse costs on AWS and how the live pipeline performed, measured on M9-1's test set: the four batches of
-2026-11-13 to 11-16 (371 runs from the runner, 3,777 minutes, 8.31 million API requests, 317 incidents), with the
-live pipeline scoring every minute. **Owner:** Jake. **Code:** [`AnomalyPulse/cost/`](../AnomalyPulse/cost/):
+What AnomalyPulse costs on AWS and how the live pipeline performed, measured on the test set's generation: the four
+batches of 2026-11-13 to 11-16 (371 runs from the runner, 3,777 minutes, 8.31 million API requests, 317 incidents),
+with the live pipeline scoring every minute. **Code:** [`AnomalyPulse/cost/`](../AnomalyPulse/cost/README.md):
 `collect_m9.py` gathers the inputs (read-only), `measured.py` computes everything here from them without AWS,
 `test_collect_m9.py` and `test_measured.py` test both.
 
@@ -262,10 +262,11 @@ explanation Lambda, which waits for Bedrock. That step belongs to diagnosis late
 - **Not counted:** tax (November's rate so far, 3.8%), data transfer out (free under 100 GB a month), the M10 demo,
   retraining, and Cost Explorer's own $0.01 a call.
 
-## For M9-6
+## Result files
 
 - **The cost curve:** `cost/results/projections.json` has one row per rate, with fields `rps`, `requests`, `app`,
-  `anomalypulse`, `total`, `always_free` and `total_after_free`.
+  `anomalypulse`, `total`, `always_free` and `total_after_free`. It is the report figures' cost curve
+  ([M9-6_REPORT.md](M9-6_REPORT.md)).
 - **Everything else** is in `cost/results/measured.json`.
-- **Latency:** detection, diagnosis and end-to-end latency are M9-6's. The explanation Lambda's 25 s median, and the
-  incident store's wait for it, are the diagnosis step.
+- **Latency** (detection, diagnosis and end to end) is in [M9-6_REPORT.md](M9-6_REPORT.md). The explanation Lambda's
+  25 s median, and the incident store's wait for it, are its diagnosis step.
