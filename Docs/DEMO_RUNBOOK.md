@@ -4,10 +4,11 @@ How to drive the live demo from a presenter's laptop: the checks before it, the 
 injected incident, what the console shows minute by minute, how to reset or stop a take, and what to do when
 something goes wrong. Written so a presenter who didn't build the system can drive it with the `dev` profile.
 Every command and time below was run and measured on the deployed stack: on 2026-11-26, by Linu driving from this
-runbook alone on 2026-12-01, and in Rachel's two recording takes on 2026-12-04 and 05 ("Evidence", at the end).
+runbook alone on 2026-12-01, in Rachel's two recording takes on 2026-12-04 and 05, and in a dry run on
+2026-12-05 ("Evidence", at the end).
 
 The slot is 15 minutes for the slides and the demo together, so the demo's live part is one injected incident,
-**database throttling** (§15 Part 2), started 6 minutes before the slot. The **cascading failure** (§15 Part 4)
+**database throttling** (§15 Part 2), started 3 minutes before the slot. The **cascading failure** (§15 Part 4)
 is shown from Rachel's recording of the same system (M10-2). The traffic comes from the runner host, an EC2
 instance in AWS; the laptop only sends it commands through `AnomalyPulse/infra/runner/drive.sh` and shows the
 console.
@@ -20,7 +21,7 @@ console.
 | **Never pass `--mix`.** | In another endpoint mix the detector flagged every healthy minute ([`M9-2_REPORT.md`](M9-2_REPORT.md)). |
 | **Never press Ctrl-C in a run's tmux session.** Stop a run with `bash drive.sh abort <session>`. | Ctrl-C leaves the experiment lock held, and the next run is refused ("Stopping a take early"). |
 | **One run at a time.** | The experiment lock refuses a second run while one is going. |
-| **Traffic at least 6 minutes before the healthy segment, and about 6 minutes after a fault before calling the system healthy.** | The detector looks back over earlier minutes, so for a few minutes it still sees the idle time or the fault ([`PIPELINE.md`](PIPELINE.md), "On the minutes only the live path scores"). |
+| **Traffic at least 6 minutes before the healthy segment, and about 6 minutes after a fault before calling the system healthy.** | The detector looks back over earlier minutes, so for a few minutes it still sees the idle time or the fault ([`PIPELINE.md`](PIPELINE.md), "On the minutes only the live path scores"). The console doesn't show the detector's flags, and no warm-up minute opened an incident in any rehearsal run (2026-11-26 to 12-05), so the healthy console tour can come sooner (§3). |
 | **Keep each run's 5 minutes of recovery traffic** (the default; don't pass a shorter `--recovery`). | An incident closes only when later minutes arrive. With no traffic, it stays on screen ([`INCIDENT_STORE.md`](INCIDENT_STORE.md), "When an incident closes"). |
 | **Never deploy or update the `anomalypulse-runner` stack.** | It would replace the instance every experiment ran on ([`DATASET.md`](DATASET.md), "The runner host"). |
 | **Stop the runner when you're done.** | It costs money while it runs. |
@@ -59,7 +60,7 @@ console.
 ## 2. Demo day: before the demo
 
 Start about an hour before the slot: the healthy check, and the 5 minutes before it can be checked, have to end
-before Enter at 6 minutes before the slot. Open two terminals. **Terminal 1** runs every `drive.sh` and `aws`
+before Enter at 3 minutes before the slot. Open two terminals. **Terminal 1** runs every `drive.sh` and `aws`
 command, from `AnomalyPulse/infra/runner` after `export AWS_PROFILE=dev`. **Terminal 2** serves the console.
 
 | Step | Command | Expect |
@@ -73,7 +74,7 @@ command, from `AnomalyPulse/infra/runner` after `export AWS_PROFILE=dev`. **Term
 | 7. Check out `main` there (1 min) | `bash drive.sh setup main` | Ends with `checkout: <commit> (main)`. If the simulator changed on `main` since the last dry run, tell Jake |
 | 8. Healthy check, M10-6 (23 min, then 5 to check it) | below | Passes |
 | 9. Just before the take (seconds) | `bash drive.sh status` | `running`. If it says `stopped` (the idle stop turns it off after an hour without traffic), run `bash drive.sh start`: it comes back as the same instance |
-| 10. The take (§3) | At 6 minutes before the slot, with the clock's seconds at :00–:30, press Enter on §3's command | `started tmux session demo` |
+| 10. The take (§3) | At 3 minutes before the slot, with the clock's seconds at :00–:15, press Enter on §3's command | `started tmux session demo` |
 
 **The healthy check** sends 6 minutes of warm-up, 15 minutes of healthy traffic and 2 of recovery:
 
@@ -97,8 +98,9 @@ bash drive.sh log health        # at the end: "<experiment_id> COMPLETED", then 
 ## 3. The demo take
 
 **On demo day: database throttling only,** with 8 minutes of fault (`--duration 480`, M10-2), so that the
-incident is on screen for most of the slot. Press Enter **6 minutes before the slot starts**, when the clock's
-seconds read **:00 to :30** ("Timing to plan the narration around" says why):
+incident is on screen for the second half of the slot. Press Enter **3 minutes before the slot starts**, when the
+clock's seconds read **:00 to :15**: for a slot at 2:00:00 pm, between **1:57:00 and 1:57:15** ("Timing to plan
+the narration around" says why):
 
 ```bash
 bash drive.sh run demo start-incident --type db-throttling --intensity 0.7 --band 3.5 4.5 --duration 480 \
@@ -110,39 +112,74 @@ workload (20 requests a second, the default mix). The run takes 19 minutes: 6 of
 recovery. There is nothing more to type until it ends. To see how far it has got at any time, run
 `bash drive.sh log demo`: it only reads the log, so it is safe while the run goes.
 
-**What happens, what the console shows, and what to show.** T is when you pressed Enter; the slot starts at
-T+6. Measured in Rachel's two takes with `--duration 480` (2026-12-04 and 05), and before that with
-`--duration 300`, whose times up to T+11 are the same.
+**What happens, what the console shows, and what to show.** T is when you pressed Enter. The slot times assume
+the slot starts on the minute and Enter was pressed at :00–:15 three minutes before it: anywhere in those 15
+seconds, the console's times don't move, because the pipeline works in whole clock minutes. Measured in the
+2026-12-05 dry run (Enter at :06) and Rachel's two takes with `--duration 480` (2026-12-04 and 05).
 
 | Time | Slot | What happens | What the console shows | What to show |
 |---|---|---|---|---|
-| T+0 | −6:00 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock | |
-| T+2 | −4:00 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms | |
-| T+6:00 | 0:00 | The slot starts, and database throttling starts on the Products table | Still healthy, until about slot 2:00 (the console is 2 minutes behind) | The healthy Overview (§15 Part 1), if the script opens on the console; otherwise from the recording |
-| T+8 | 2:00 | | Product turns **Degraded**: p95 about 3.2 s, errors about 0%. Throttled reads are retried, so they are slow rather than failed | Product's latency |
-| T+9:15 | 3:15 | The incident opens (T+10:05, slot 4:05, if Enter was pressed late in the minute) | **Database throttling detected**, about 99–100% confidence, Product affected (sometimes Cart or Payment too), AI severity pending | |
-| T+10:15 | 4:15 | Bedrock's diagnosis is stored, 30–50 s after the incident opens (by T+10:40, slot 4:40, at the latest) | AI severity (Low or High; it varied), the AI diagnosis page and the ground-truth match | The incident, AI diagnosis and ground-truth pages, **from now until slot 13:00**: they empty when the incident closes |
-| T+14:00 | 8:00 | The throttling ends | Product recovers on screen about 2 minutes later | |
-| T+19:00 | 13:00 | The run ends | | |
-| T+19:10 | 13:10 | The incident closes (T+19:03 and T+19:14 in the two takes) | **No active incident** | |
+| T+0 | −3:00 | Warm-up traffic starts | Healthy. The newest minute on the console is always about 2 minutes behind the clock | |
+| T+2 | −1:00 | | The first numbers: about 1,150–1,270 requests a minute, 0% errors, p95 about 10–17 ms | |
+| T+3 | 0:00 | The slot starts | Healthy | Rachel's slides and the healthy tour (§15 Part 1), all done **by slot 4:30** |
+| T+6:00 | 3:00 | Database throttling starts on the Products table | Still healthy, until about slot 4:45 (the console is 2 minutes behind) | |
+| T+7:45 | 4:45 | | Product turns **Degraded**: p95 about 3.2 s, errors 0–4%. Throttled reads are retried, so most are slow rather than failed | |
+| T+9:35 to T+9:50 | 6:50 | The incident opens (T+9:44 in the 2026-12-05 dry run) | **Database throttling detected**, about 99–100% confidence, Product affected, AI severity pending | Linu's live tour can start: the Overview, then the incident |
+| T+10:00 to T+10:40 | 7:15 to 7:40 | Bedrock's diagnosis is stored, 25–50 s after the incident opens | AI severity, the AI diagnosis page and the ground-truth match. The console reads every 15 seconds, so all on screen by about slot 7:55 | The AI diagnosis and ground-truth pages |
+| T+14:00 | 11:00 | The throttling ends | Product healthy again on the Overview from about slot 13:00 to 13:45; the incident stays open | |
+| T+19:00 | 16:00 | The run ends, after the slot | | |
+| T+19:35 to T+19:50 | 16:50 | The incident closes, after the slot (T+19:43 in the dry run) | **No active incident** | |
 
-If no incident has opened by **T+12 (slot 6:00)**, switch to the recording rather than wait (M10-2's rule).
+If no incident has opened by **T+12 (slot 9:00)**, switch to the recording rather than wait (M10-2's rule).
 
 **Timing to plan the narration around:**
 
-- **The incident, AI diagnosis, ground-truth and timeline pages show an incident only while it is open:** from
-  about slot 4:40 (once the diagnosis is in) to slot 13:00, a little over 8 minutes. An incident closes about
-  5 minutes after its fault ends, so a longer `--duration` keeps it on screen longer.
-- **Press Enter when the clock's seconds read :00 to :30.** The fault starts exactly 6 minutes after Enter, at the
-  same second of the minute. If its first minute holds less than about 20 seconds of fault, the classifier doesn't
-  count that minute, and the incident opens a minute later: at T+10:03 when Enter was pressed at :46 (2026-12-04),
-  against T+9:09 to T+9:17 in the three takes where it was pressed at :31 to :39.
-- **The healthy segment (§15 Part 1)** is live only from about slot −4:00 to slot 2:00, when the fault reaches the
-  console. So the script either opens on the console, or shows the healthy part from the recording.
+- **Press Enter when the clock's seconds read :00 to :15.** The fault starts exactly 6 minutes after Enter, at the
+  same second of the minute, and the injector first spends the table's burst capacity (about 30 seconds of fast
+  traffic) before reads are throttled. What the fault's first, partial minute holds decides what happens:
+
+  | Enter at | The first minute | Measured |
+  |---|---|---|
+  | **:00 to :15** | 45 seconds or more of fault, throttled reads included. It counts, and the first diagnosis cites the throttling | 2026-12-05 dry run (:06): incident T+9:44, diagnosis citing Products' read throttling, 1 Bedrock call |
+  | About :20 to :40 | 20–40 seconds of fault, mostly the burst. It counts, but without throttled reads, so the first diagnosis was weak (2026-12-01 and 05). Since #124 and #125 it names Products and is asked for again a minute later once the throttled reads show; that path hasn't run live yet | 2026-11-26 (:39), 12-01 (:31) and 12-05 (:35): incident T+9:09 to T+9:17 |
+  | :45 or later | Under about 20 seconds of fault. It doesn't count, so everything is a minute later | 2026-12-04 (:46): incident T+10:03 |
+
+- **The healthy tour (§15 Part 1)** is live from about slot −1:00 to 4:30. The fault starts at slot 3:00, during
+  or just after Rachel's part, but the console shows it only from about 4:45: it shows the minute about 2 minutes
+  ago, so don't say nothing is wrong right now.
+- **The incident, AI diagnosis, ground-truth and timeline pages show the incident from about slot 6:50** (the
+  diagnosis from about 7:40, 7:55 at the latest) **to the end of the slot**: it closes at about slot 16:50. The Overview shows Product
+  healthy again from about slot 13:00, while the incident is still open.
 - **The detector also flags minutes the classifier calls normal:** the first minutes after idle time, the 2–3
   minutes after a fault, a fault's first partial minute, a run's last partial minute, and now and then a lone
   minute. They never open an incident, because a minute counts only when the detector flags it *and* the
   classifier names a fault: the classifier is the safeguard. The console doesn't show these flags.
+
+### The slot schedule
+
+Who speaks when, against what the console shows. Fill in each part's length as it settles in rehearsal. Two
+limits come from the console, not the speakers:
+
+- **Rachel's healthy tour ends by slot 4:30.** Product turns Degraded at about 4:45.
+- **Linu starts at slot 7:00 or later,** when the incident is on screen, and reaches the AI diagnosis page after
+  about 7:55, the latest the diagnosis has landed. Going Overview → incident → AI diagnosis → ground truth
+  follows the order things appear.
+
+| Slot | Who | What | Length | The console then |
+|---|---|---|---|---|
+| 0:00–2:30 | Rachel | Slides 1–4 | 2:30 | Healthy |
+| 2:30–3:30 | Rachel | The healthy console tour, every tab (the incident, AI diagnosis, ground-truth and timeline tabs show their empty states) | 1:00 | Healthy. The fault starts at 3:00, not on screen yet |
+| 3:30– | Jake | Slides 5–6 | | Product turns Degraded at about 4:45 |
+| | Melisa | Slides 7–8 | | The incident opens at about 6:50 |
+| | Josh | Slides 9–10 | 2:00 | The diagnosis lands at about 7:15 to 7:40 |
+| | Linu | Slide 11: the live incident tour | | Incident open, diagnosis in. Start at 7:00 or later |
+| | | The cascade from the recording (optional) | | |
+| | | Slides 12–13 | | Product healthy again on the Overview from about 13:00 |
+| 15:00 | | The slot ends | | The incident stays open until about 16:50 |
+
+The tour can go anywhere in Rachel's part, as long as it ends by slot 4:30; the table puts it last. At the
+2026-12-05 rehearsal, without the tour, Linu started at 6:45, so Jake's and Melisa's parts took about 2:15
+together. With the tour, she would start at about 7:45.
 
 ### The recording take: both incidents
 
@@ -239,7 +276,7 @@ fails on its first message while winding down, before it releases the lock, and 
 | The lock is held, and `status` shows `tmux: none` | A run died without releasing it, for example after a Ctrl-C | `bash drive.sh run fix cleanup --force`: it deletes leftover faults and releases the lock (`deleted N fault(s)`, `released the lock of ...`). Only when no tmux session is listed: on a live run, `--force` breaks it. Otherwise the lock frees itself 5 minutes after the dead run's planned end |
 | **Incident active** before any fault | An incident left open by an earlier run | It closes within about 5 minutes of traffic starting. Wait for it before the healthy segment |
 | **No data**, or a stale connection chip, for more than a minute or two | The pipeline or the API is late | Press Refresh. If it stays, switch to the fallback |
-| No incident by T+12 (slot 6:00) | Detection didn't fire | Switch to the recording rather than wait |
+| No incident by T+12 (slot 9:00) | Detection didn't fire | Switch to the recording rather than wait |
 | Anything else going wrong live | | Switch to the fallback (`?source=mock`, or M10-2's recording). Let the run finish on its own: there is nothing to clean up |
 
 ## 5. After the demo
@@ -376,3 +413,12 @@ passed `live_check`, run independently:
 | `exp-20261205T014300Z-a16b`: the healthy check before the retake | No incident, no Bedrock call |
 | `exp-20261205T021335Z-0fa0`: the throttling, Enter at 02:13:35 UTC | One `DATABASE_THROTTLING` incident, 02:19 to 02:28 UTC. On screen from T+9:14, AI severity (Low) by T+10:15; its first diagnosis failed the self-check and was asked for again (2 Bedrock calls). Closed T+19:14. Product and Payment affected |
 | `exp-20261205T023236Z-0cf4`: the cascade, chained after it | One incident, `TRAFFIC_SPIKE` from T+28:16, `CASCADING_FAILURE` by T+29:21; closed T+40:13, 2 Bedrock calls, AI severity High. The screen recording of this retake, both runs, is the fallback (37:42 long) |
+
+**The dry run on demo-day settings (2026-12-05),** after #124 and #125 were deployed, driven with `dev` from a
+laptop. Both runs passed `live_check`. The team then moved Enter to 3 minutes before the slot, so that Rachel's
+healthy tour and Linu's live tour both fall where the console shows them (§3, "The slot schedule").
+
+| Run | What it showed |
+|---|---|
+| `exp-20261205T180443Z-2f41`: the healthy check | No incident, no Bedrock call. The detector flagged 3 of the 16 full minutes after the warm-up (19%), so the classifier was that day's only safeguard |
+| `exp-20261205T183406Z-c6c8`: the throttling, Enter at 18:34:06 UTC | One `DATABASE_THROTTLING` incident, 18:40 to 18:49 UTC, Product affected, confidence 0.84 by the close. The fault's first minute (54 s of it) already showed Product at p95 3.2 s with 2,733 throttled reads, so it counted and the first diagnosis cited the read throttling (AI severity High, self-check passed, 1 Bedrock call). On screen from T+9:44, diagnosis stored about 27 s later, closed T+19:43 |
