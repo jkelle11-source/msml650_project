@@ -1,12 +1,9 @@
-# AnomalyPulse Incident Simulator — Injector Interface, Manifest & Teardown
+# Incident simulator: interface, manifest and teardown
 
-**Status:** built in M3-1; the workload and traffic spike landed in M3-2 · **Manifest schema version:** 1.0 · **Owner:** Jake (infra)
-
-The reference for anyone writing an injector (M3-2…M3-5) or reading a manifest (M4). If you
-just want to get your injector going, start with
-[`Handoffs/M3-1_Handoff.md`](../Handoffs/M3-1_Handoff.md) and come back here for the details.
-
----
+The simulator creates known failures against the live shop, so every experiment comes with its ground truth. This is
+its reference: running an experiment, the injector interface, the experiment manifest, and teardown. Batches and
+datasets are in [DATASET.md](DATASET.md); why it is built this way is in
+[Decisions/SIMULATOR.md](../Decisions/SIMULATOR.md). Manifest schema version 1.0.
 
 ## Canonical sources (don't copy from this page into code)
 
@@ -19,49 +16,28 @@ just want to get your injector going, start with
 | **Manifest code** | `AnomalyPulse/simulator/manifest.py` | Build, validate, write; the checks the schema cannot express. |
 | **Fault control plane** | `AnomalyPulse/simulator/control_plane.py` (writer), `AnomalyPulse/layers/telemetry/python/fault_config.py` (reader in every Lambda) | How a fault reaches a handler. |
 | **Runner / CLI** | `AnomalyPulse/simulator/runner.py`, `cli.py` | One run from lock to final manifest. |
-| **Workload** | `AnomalyPulse/simulator/workload.py` | The baseline traffic every CLI run sends (M3-2). |
+| **Workload** | `AnomalyPulse/simulator/workload.py` | The baseline traffic every CLI run sends. |
 | **Telemetry report** | `AnomalyPulse/simulator/telemetry_report.py` | One run's effect in landed telemetry, phase by phase. |
-
----
 
 ## Running an experiment
 
-> **Live runs since 2026-11-07 go through the runner host, not a laptop:** `infra/runner/drive.sh run <session>
-> <the arguments below>` starts them there ([`DATASET.md`](DATASET.md), "The runner host"). With laptop traffic
-> the Isolation Forest flagged about half of the healthy live minutes ([`DETECTION.md`](DETECTION.md), "Where
-> live traffic comes from"). The arguments are the same either way; the laptop notes below apply to the CLI's own
-> tests.
-
-Run from **`AnomalyPulse/`** (one level above `simulator/`), on a branch that has the simulator
-code, with `pip install -r simulator/requirements.txt` and the `sim` AWS profile (setup is in
-the handoff). "No module named simulator" means you are in the wrong directory.
+**Every live run's traffic comes from the runner host, never a laptop.** From a laptop,
+`bash AnomalyPulse/infra/runner/drive.sh run <session> <arguments>` starts the simulator there with the arguments
+below ([DATASET.md](DATASET.md), "The runner host"). With laptop traffic the Isolation Forest flagged about half of
+the healthy live minutes ([DETECTION.md](DETECTION.md), "Where live traffic comes from"), and a laptop that sleeps
+stops the run.
 
 ```bash
-caffeinate -is python -m simulator start-incident --type noop --duration 60      # a NORMAL run
-caffeinate -is python -m simulator start-incident --type <injector> --intensity 0.8 \
+python -m simulator start-incident --type noop --duration 60                      # a NORMAL run
+python -m simulator start-incident --type <injector> --intensity 0.8 \
     --duration 300 --band <low> <high> [--target <service>]
-python -m simulator start-incident ... --dry-run                 # no AWS at all; check it first
-python -m simulator cleanup                                      # after a run that died
+python -m simulator start-incident ... --dry-run          # no AWS at all; check a command first
+python -m simulator cleanup                               # after a run that died
 ```
 
-Four things M3-2's validation runs taught us:
-
-- **Keep the machine awake: run every real experiment under `caffeinate -is`** (macOS; it
-  stops idle sleep while on power). A sleeping laptop stops the simulator, whose timers count
-  only time awake. One validation run slept through its recovery and finished 25 minutes late.
-  Its traffic had stopped, but the manifest still said `COMPLETED`. The runner now fails a run
-  whose steps come more than 10 s late (`FellBehind`), but a run that fails that way is lost.
-  Closing the lid still sleeps the Mac, `caffeinate` or not. M4's batches avoid all of this:
-  they run on an EC2 instance in us-east-2 (`M4-1` in `Milestones/M04_Dataset.md`), which
-  doesn't sleep and is milliseconds from the stack.
-- **Baseline traffic is 20 rps** (`--rps` defaults to it). M4 uses 20 rps for every run, test set
-  included. Don't change the rate partway through a dataset: request rate is a feature, and a
-  shift would track the generation date.
-- **The stack must have PR #67's configuration** (1,769 MB functions, Product building its table at
-  load). It is merged and deployed. Deploy only from `main` or a branch that is up to date with
-  it: an older branch would roll the configuration back and change every latency feature.
-- **After a run, wait about two minutes** for the shipper, then check it with
-  `python -m simulator.telemetry_report <experiment_id> --profile <your-profile>` (below).
+The simulator runs from `AnomalyPulse/` ("No module named simulator" means the wrong directory), as `--profile sim`.
+Keep the default 20 rps: dataset `v1` used it for every run, and request rate is a feature. About two minutes after a
+run ends, check it with `python -m simulator.telemetry_report <experiment_id> --profile <your-profile>` (below).
 
 | Option | Meaning |
 |---|---|
@@ -79,9 +55,8 @@ Four things M3-2's validation runs taught us:
 | `--dry-run` | Print the manifest the run would start with. Opens no AWS session. |
 | `--profile`, `--region` | Default `sim` and `us-east-2`. |
 
-Exit codes: `0` completed · `1` refused (bad request, lock held, stack unreachable), or the run
-fell behind schedule because the machine slept (recorded as `FAILED`) · `130` Ctrl-C. Any other
-failure *during* a run shows its traceback.
+Exit codes: `0` completed · `1` refused (bad request, lock held, stack unreachable), or the run fell behind schedule
+(recorded as `FAILED`) · `130` interrupted. Any other failure *during* a run shows its traceback.
 
 **One experiment at a time.** Telemetry is tied to an experiment by time alone, so two runs
 that overlap contaminate each other's labels. A lock in the `anomalypulse-experiments` table
@@ -89,10 +64,8 @@ enforces this between simulator runs: a second run is refused with the name of w
 it. The lock cannot see anything else, so **don't curl the API or run smoke tests while
 someone's experiment is running.**
 
-**Runs with several faults** (a cascade, a confounder) don't go through the CLI. Build a plan
-in Python:
-
-Run the script under `caffeinate -is` too (`caffeinate -is python my_cascade.py`).
+**Runs with several faults.** A cascade runs with `start-cascade` ([CASCADE.md](CASCADE.md)), and a batch runs any
+plan a queue holds ([DATASET.md](DATASET.md), "Queue files"). Any other plan can be built in Python:
 
 ```python
 import boto3
@@ -101,7 +74,6 @@ from simulator.runner import Fault, Plan, run
 from simulator.stack import Stack
 from simulator.workload import Workload, api_base_url
 
-# `db-throttling` and its band parameter are placeholders for whatever M3-3 registers.
 plan = Plan(
     incident_type="CASCADING_FAILURE", recovery_s=300, seed=7, created_by="melisa",
     faults=(
@@ -137,9 +109,8 @@ of faults in a cascade is its own phase. A run still at `RUNNING` is refused: it
 Wait about two minutes after the run ends, because the shipper lands records in batches. It needs
 a profile that can read `raw/`, which the simulator role cannot.
 
-**Check the per-minute counts.** In a healthy run they hold steady through each phase and rise
-by the spike's multiplier in its window. Minutes of zeros mean the client stopped sending, and
-the usual cause is that the machine slept.
+**Check the per-minute counts.** In a healthy run they hold steady through each phase and rise by the spike's
+multiplier in its window. Minutes of zeros mean the client stopped sending.
 
 ### What one run does
 
@@ -150,16 +121,16 @@ the usual cause is that the machine slept.
 2. Takes the lock, or stops with "experiment X is already running, started by Y".
 3. Writes the manifest with `status: RUNNING`; starts the workload.
 4. Calls each injector's `start()` and `stop()` on schedule. A step that comes more than 10 s late
-   (`runner.MAX_LATE_MS`) fails the run with `FellBehind`: the machine slept, and the windows in
+   (`runner.MAX_LATE_MS`) fails the run with `FellBehind`: the machine slept or stalled, and the windows in
    the manifest are no longer what happened.
 5. Waits out the recovery period (the same lateness check applies); calls each `observe()`; stops
    the workload.
 6. Rewrites the manifest as `COMPLETED`, with real times and what was observed; releases the lock.
 
-If anything fails after the lock is taken, or you press Ctrl-C, the same wind-down still runs:
-every injector is stopped, the workload is stopped, the experiment's fault-config items are
-deleted (whatever any `stop()` did or didn't do), the manifest is rewritten as `FAILED` or
-`ABORTED`, and the lock is released.
+If anything fails after the lock is taken, or the run is interrupted, the same wind-down still runs: every injector is
+stopped, the workload is stopped, the experiment's fault-config items are deleted (whatever any `stop()` did or didn't
+do), the manifest is rewritten as `FAILED` or `ABORTED`, and the lock is released. On the runner, stop a run with
+`drive.sh abort`, never Ctrl-C in its tmux window ([DATASET.md](DATASET.md), "The runner host").
 
 ---
 
@@ -195,7 +166,7 @@ batch can never quietly run without one of its injectors.
 |---|---|---|
 | `configure(cls, intensity, band, rng)` | Before the run, with no AWS involved | Return the native params as a plain dict. **Pure:** no AWS calls, no clock, no randomness except `rng`. Same arguments and same seed must give the same dict. `cls.native_value(intensity, band)` gives the linear position in the band. |
 | `start()` | `lead_ms` (plus 5 s slack) before the window opens; at the window's opening when `lead_ms` is 0 | Begin injecting for `self.activation`'s window. Return the epoch ms the fault *really* became active if that differs from the plan, else `None`. |
-| `stop()` | When the window closes, **and** on any failure or Ctrl-C | Stop and undo. Can be called before `start()` ran, after it raised, or twice: it must be safe every time. Return the real end time if it differed, else `None`. |
+| `stop()` | When the window closes, **and** on any failure or interruption | Stop and undo. Can be called before `start()` ran, after it raised, or twice: it must be safe every time. Return the real end time if it differed, else `None`. |
 | `observe()` *(optional)* | Once, after the recovery period | Return what was measured (e.g. a throttle count) as a plain dict. Recorded as `observed`. |
 
 Inside an instance: `self.activation` (`experiment_id`, `fault_id`, `target`, `intensity`, `band`,
@@ -204,17 +175,16 @@ boto3 session under the simulator role, `control_plane`, `workload`).
 
 ### Rules every injector follows
 
-- **Never hardcode a magnitude.** The value comes from the band, so M4 can keep training and
-  test bands apart (project plan §6b).
+- **Never hardcode a magnitude.** The value comes from the band, so training and test bands stay apart
+  ([EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md)).
 - **Resolved and measured values go in the manifest only.** They are Tier-2. Never put them in a
   telemetry record, and never have a handler log the fault it read.
-- **Don't change persistent infrastructure settings** (table capacity, Lambda configuration).
-  Nothing would restore them if the simulator crashed. The mechanisms chosen for M3 don't need
-  to; if yours does, talk to Jake first.
+- **Don't change persistent infrastructure settings** (table capacity, Lambda configuration). Nothing would restore
+  them if the simulator crashed, and none of the injectors needs to.
 - **`start()` and `stop()` return quickly.** Work that lasts the whole window runs in a thread the
   injector starts in `start()` and ends in `stop()`.
-- **Need an AWS permission the simulator role lacks?** Add exactly that permission to
-  `SimulatorRole` in `template.yaml` in your PR. Jake reviews and deploys.
+- **An AWS permission the simulator role lacks** is added, exactly that permission, to `SimulatorRole` in the shared
+  template.
 
 ### Control-plane injectors (faults a handler applies to itself)
 
@@ -267,6 +237,11 @@ service broken.
 `active_faults()` never raises, costs the same whether or not a fault exists (so its overhead
 is not a fingerprint of incident runs), and returns plain numbers.
 
+The two control-plane injectors are `payment-failure` (each payment call waits `timeout_ms`, then answers 503; Order
+records a 502 with `dependency_error`) and `lambda-degradation` (the target handler adds `added_latency_ms` of CPU
+work). The other two act from outside: `traffic-spike` through the workload, `db-throttling` by reading the Products
+table itself ([DB_THROTTLING_INJECTOR.md](DB_THROTTLING_INJECTOR.md)).
+
 ### The workload
 
 The runner calls three methods on the workload object: `describe()` (a plain dict, recorded as
@@ -275,12 +250,13 @@ object is between the workload and the injectors, which receive it as `self.ctx.
 `runner.NoWorkload` is the stand-in that sends nothing; `run()` uses it when it is given no
 workload.
 
-The real one is `simulator.workload.Workload` (M3-2), and every `start-incident` run gets one.
+The real one is `simulator.workload.Workload`, and every `start-incident` run gets one.
 It sends requests to the deployed API (URL from SSM, `/anomalypulse/api/base-url`) as an
 **open-loop Poisson process**: arrivals keep coming at the configured rate whether or not earlier
 requests have finished, so a slow service gets the same offered load, not less. The request
 sequence (routes, users, items) comes from an RNG seeded with the plan's seed. If more than
-`max_in_flight` (256) requests are outstanding, new arrivals are dropped and counted, not queued.
+`max_in_flight` requests are outstanding (256 by default; batches use 512), new arrivals are dropped and counted, not
+queued.
 
 | On the workload | For |
 |---|---|
@@ -288,7 +264,7 @@ sequence (routes, users, items) comes from an RNG seeded with the plan's seed. I
 | `set_rate_multiplier(m)` | Injectors: scale the arrival rate; `1` is baseline. The traffic spike uses it. |
 | `outcomes()` | Injectors: what the client has seen so far, `{"sent", "dropped", "responses": {"2xx": …, "5xx": …, "error": …}}`. A response counts when it comes back; `error` is no HTTP response at all. The traffic spike records the difference across its window. |
 | `requests_sent()`, `current_rps` | Injectors: how much has been sent, and the rate right now |
-| `set_retry_policy(r)`, `retry_stats()` | Injectors: resend failed requests (5xx or no response) `r` times on average, a second apart, until one succeeds; `0` turns retries off. Retry amplification (M3-5) uses them; `Docs/CASCADE.md` has the details. |
+| `set_retry_policy(r)`, `retry_stats()` | Injectors: resend failed requests (5xx or no response) `r` times on average, a second apart, until one succeeds; `0` turns retries off. Retry amplification uses them ([CASCADE.md](CASCADE.md)). |
 
 `GET /orders/{id}` reads back orders the run created. Until the first one exists (about a second
 into a run) it gets a 404, as a stale link would. Which order a read picks is the one thing in
@@ -338,15 +314,15 @@ bucket. **Every field is Tier-2:** nothing in a manifest may reach the feature m
 
 | Field | Notes |
 |---|---|
-| `experiment_id` | `exp-<UTC start>-<4 hex>`. Not a sequence number; M4's registry assigns those. |
-| `status` | `RUNNING` when the run starts, then `COMPLETED`, `FAILED` (the runner hit an error) or `ABORTED` (Ctrl-C). **A manifest still at `RUNNING` after its run is a run that died.** |
+| `experiment_id` | `exp-<UTC start>-<4 hex>`. Not a sequence number; a dataset's registry assigns those. |
+| `status` | `RUNNING` when the run starts, then `COMPLETED`, `FAILED` (the runner hit an error) or `ABORTED` (interrupted). **A manifest still at `RUNNING` after its run is a run that died.** |
 | `incident_type` | The **intended** experiment-level label. See "Reading a manifest" below. |
 | `severity` | `LOW` / `MEDIUM` / `HIGH` from the highest activation intensity, by thirds; `null` for `NORMAL`. |
 | `seed` | 0 to 2³²−1. Same plan and same seed resolve the same `params`. |
 | `started_at`, `ended_at` | Telemetry's timestamp format (UTC, millisecond precision, `Z`). `ended_at` is `null` while `RUNNING`. |
 | `workload` | Open object: whatever the workload's `describe()` returned. |
 | `activations` | One entry per injected fault; empty for `NORMAL`. |
-| `activations[].band` | The band the intensity was mapped onto. M4 can prove from the manifest alone that no test-band value was used in training. |
+| `activations[].band` | The band the intensity was mapped onto, so the manifest alone proves which bands a run used. |
 | `activations[].params` | Open object: what was **asked for**. Repeats from the seed. |
 | `activations[].observed` | Open object: what the injector **measured**. Does not repeat. Empty until the run ends. |
 | `activations[].active_from`, `active_until` | The fault's window; start inclusive, end exclusive. |
@@ -361,7 +337,7 @@ matches the intensities; a `CASCADING_FAILURE` run has two or more faults active
 time; every timestamp is a real date; and the whole thing is JSON-serializable
 (a `Decimal` straight from DynamoDB, or NaN, is a validation error rather than a crash mid-write).
 
-### Reading a manifest (M4)
+### Reading a manifest
 
 - **Slice telemetry by time.** Requests are not tagged with `experiment_id`: the telemetry schema
   is frozen, and the id maps 1:1 to the label, so it would be a leak.
@@ -372,33 +348,19 @@ time; every timestamp is a real date; and the whole thing is JSON-serializable
   `CASCADING_FAILURE`" only when `incident_type` is `CASCADING_FAILURE`.
 - **Use only `COMPLETED` runs.** A `FAILED` or `ABORTED` manifest keeps the windows it had
   *planned*, which may run past `ended_at`.
-- **Use only runs M4's registry launched**: the experiments in `datasets/<name>/tier2/experiments.jsonl`
-  ([`DATASET.md`](DATASET.md)), which also has each run's records already sliced and deduplicated.
-  Every manifest written before M4 is a test or
-  validation run. None of them ran on M4's settings (20 rps, PR #67's configuration, the
-  machine kept awake), so none belong in the dataset:
-
-  | Manifest | Why it is excluded |
-  |---|---|
-  | `exp-20261012T054951Z-ec18`, `exp-20261013T162018Z-bdcd` | `workload` is `{}`: no traffic, so no telemetry behind the label |
-  | `exp-20261013T025625Z-a826`, `exp-20261013T030821Z-9aed` | Before PR #67: 128 MB functions, slow Product cold starts, an account limit of 10 |
-  | `exp-20261014T230012Z-2427` | 5 rps; the laptop slept through its recovery (it still says `COMPLETED`); 10× is a test-band value |
-  | `exp-20261015T000130Z-85b4` | 10× is a test-band value; it was the 20 rps capacity check |
-
-  A run whose `workload` is `{}` never belongs, whenever it was made. The M3 validation runs of
-  2026-10-15 (`created_by: jake-validation`) are test runs too, and the registry rule excludes them.
-- **Check every run's `workload.request_rate_rps` is 20.**
-- **Deduplicate records by `(service, request_id)`.** The shipper delivers at least once: one
-  M3-2 validation run landed 43 records twice, byte for byte.
+- **Use only runs a dataset's registry holds:** the experiments in `datasets/<name>/tier2/experiments.jsonl`
+  ([DATASET.md](DATASET.md)), which also has each run's records already sliced and deduplicated. Validation, test and
+  live runs made outside a batch belong to no dataset.
+- **Deduplicate records by `(service, request_id)`.** The shipper delivers at least once.
 - **A run's first minute differs from the rest of its baseline.** For the first second or so,
   `GET /orders/{id}` gets 404s (no order exists yet). After an idle gap, the run also starts on
   cold functions: at 20 rps the first minute had 9 Product cold starts and peaked at 18
-  concurrent executions, against 5–9 later. Back-to-back runs start warm. Dropping each run's
-  first minute (M4-4) costs one of its five baseline windows and keeps every run's baseline alike.
+  concurrent executions, against 5–9 later. Back-to-back runs start warm. The labeler drops each run's first minute
+  ([LABELING.md](LABELING.md)), so every run's baseline is alike.
 - **A `db-throttling` fault starts at `observed.label_from`**, not at `active_from`: 5 s after the
   injector saw DynamoDB's burst bank spent. Until then burst capacity absorbs the load and the
-  injector's surge settles; exclude the stretch before it, as recovery is excluded.
-  `Docs/DB_THROTTLING_INJECTOR.md` explains why.
+  injector's surge settles; exclude the stretch before it, as recovery is excluded
+  ([DB_THROTTLING_INJECTOR.md](DB_THROTTLING_INJECTOR.md)).
 - **`severity` is relative to the band**, not to the native value: 0.9 in a 2×–4× band is `HIGH`,
   0.1 in a 6×–8× band is `LOW`. To compare magnitudes across bands, read `params`.
 - **A `NORMAL` run has no activations**, including a run of the `noop` injector.
@@ -418,7 +380,7 @@ prefix that the shared stack already owns.
 
 So after a run that ended on its own, in any status, **there is nothing to tear down.**
 
-If the process was killed outright (`kill -9`, a closed laptop):
+If the process was killed outright (`kill -9`, a stopped instance):
 
 - Fault-config items stop applying when their window ends, and DynamoDB's TTL removes them
   later. No service stays broken.
@@ -435,40 +397,25 @@ It deletes every fault-config item and releases the dead run's lock. It **refuse
 is still live**, because that run may be going and deleting its faults would silently ruin its
 labels. `--force` overrides that; only use it when you know the run is dead.
 
-**Cost of the simulator itself** is a handful of DynamoDB and S3 requests per run. The real
-cost of an experiment is the traffic the workload sends and whatever an injector drives
-(Lambda invocations, DynamoDB capacity), which each injector owner documents with their
-injector.
-
-**The workload's traffic** is the larger part. A default 15-minute run at 20 rps sends about
-18,000 requests. At list price, API Gateway ($3.50 per million REST requests) makes up most of
-the roughly $0.07 per run, and Lambda, CloudWatch Logs and DynamoDB add about a cent between
-them. A traffic spike multiplies the traffic in its window: the 10× capacity check sent 72,000
-requests, about $0.30. By estimate, all of M4's runs come to roughly $100. Nothing keeps sending
-after a run ends: the workload lives in the simulator process.
+**Cost.** The simulator itself costs a handful of DynamoDB and S3 requests per run. An experiment's cost is the traffic
+its workload sends and whatever its injector drives: measured on the test set, $0.28 per experiment at list price, most
+of it the shop's own requests ([COST_AND_PERFORMANCE.md](COST_AND_PERFORMANCE.md)). A traffic spike multiplies the
+traffic in its window. Nothing keeps sending after a run ends: the workload lives in the simulator process.
 
 ### Capacity
 
-**The account allows 1,000 concurrent Lambda executions** (raised from 10 on 2026-10-14), shared
-by every function, the shipper included. With PR #67's configuration, the 20 rps capacity check
-(`exp-20261015T000130Z-85b4`, a 10× spike to 200 rps) had:
-
-- **No throttles anywhere.** Peak concurrency was 55 during the spike and 5–9 at baseline.
-- **A client that kept up:** it sent 200.04 rps, and 200.01 rps landed, with nothing dropped and
-  no errors.
-- **A clean telemetry signature:** Product's p95 latency went from 11 to 22 ms during the spike.
-  Product's 42 cold starts took 35 ms at the median and 87 ms at most.
-
-**Not tested above 200 rps.** Only the extreme-extrapolation slice (more than 10×) goes higher.
-Check the client keeps up before generating it: compare a spike's `observed.achieved_rps` with
-what was asked for.
+**The account allows 1,000 concurrent Lambda executions**, shared by every function, the shipper included. The 20 rps
+capacity check (`exp-20261015T000130Z-85b4`, a 10× spike to 200 rps) had no throttles anywhere: peak concurrency was 55
+during the spike and 5–9 at baseline, the client sent 200.04 rps and 200.01 rps landed, with nothing dropped and no
+errors. The stress slice's spikes, up to 12× (240 rps), ran from the runner with nothing dropped
+([TEST_SET.md](TEST_SET.md)). The heaviest cascades held up to about 700 functions running at once, still within the
+limit ([EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md), "Evidence").
 
 **What throttling looks like, if it ever comes back.** A client request that Lambda throttles
 never reaches its handler, so it leaves **no telemetry record**. Only the client's 5xx count
 sees it, in a spike's `observed.responses`. A throttled Order-to-Payment invoke is worse for
 labels: Order records a 502 with `dependency_error: true`, which reads like a dependency
-failure. At the old limit of 10, a cold 20 rps run lost 110 requests in its first minute, and a
-3× spike lost about 0.3% of its window.
+failure.
 
 ---
 
@@ -484,20 +431,12 @@ No test reaches AWS or needs credentials. `test_injectors.py` includes contract 
 against **every registered injector** (same seed → same params; params are plain JSON; the
 activation fits the manifest), so a new injector file is checked as soon as it exists.
 
----
+## Evidence
 
-## Why it is built this way
-
-- **Faults come from a table, not from Lambda environment variables.** Changing an environment
-  variable recycles every warm execution environment, so each incident would begin and end with
-  a cold-start burst that normal runs never have. `cold_start` is a Tier-1 feature; the model
-  could learn that fingerprint instead of the incident.
-- **The table is DynamoDB, not SSM Parameter Store.** Parameter Store reads default to 40 per
-  second account-wide, which a traffic spike across many execution environments could hit.
-- **Faults are time windows, not on/off switches.** Onset is simultaneous everywhere, recovery
-  is exact, and a crash cannot leave a fault on.
-- **`params` and `observed` are separate.** A measured throttle rate stored with the inputs
-  would make two runs of the same seed record different "config".
-- **Telemetry is tied to a run by time, not by a tag,** for the leak reason above. The price is
-  one experiment at a time on the shared stack.
-- **Injectors don't change persistent settings.** That is what lets teardown be "nothing to do".
+- 2026-10-12: a no-op run went end to end through the CLI and wrote a valid manifest (`exp-20261012T054951Z-ec18`).
+- 2026-10-15: the baseline workload held steady for 15 minutes at 20 rps, 0% errors, per-minute CV 0.027
+  (`exp-20261015T040828Z-0382`); a 10× spike landed 199.96 rps with no errors (`exp-20261015T165252Z-cd32`).
+- 2026-10-15: a payment failure turned all 302 `POST /orders` in its window into 502s with `dependency_error`
+  (`exp-20261015T143135Z-19bc`); a +950 ms Lambda degradation moved Product's `lambda_duration_ms` from 2.7 to 953 ms,
+  on schedule (`exp-20261015T144039Z-4344`).
+- Every injector passes the contract tests above, so the same seed always records the same configuration.
