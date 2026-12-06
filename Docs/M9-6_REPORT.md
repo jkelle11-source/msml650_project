@@ -1,11 +1,12 @@
-# M9-6 report: latency on the live path, and the report figures
+# Latency on the live path, and the report figures
 
-**Status:** final (reviewed 2026-11-25). Latency numbers are from `AnomalyPulse/report/results/latency_m9_6.json`,
-built from M9-1's live runs (350 test-set runs, 20 stress runs, 2026-11-13 to 2026-11-16). Every figure is drawn
-from result files by one script and can be regenerated (see "How to reproduce"). **Owner:** Linu · **Code:**
-`AnomalyPulse/report/latency.py`, `fetch.py`, `make_figures.py` · **Reads:** [`M9-2_REPORT.md`](M9-2_REPORT.md),
-[`M9-3_REPORT.md`](M9-3_REPORT.md), [`COST_AND_PERFORMANCE.md`](COST_AND_PERFORMANCE.md), [`PIPELINE.md`](PIPELINE.md),
-[`LIVE_DIAGNOSIS.md`](LIVE_DIAGNOSIS.md), [`INCIDENT_STORE.md`](INCIDENT_STORE.md)
+**Code:** `AnomalyPulse/report/latency.py`, `fetch.py`, `make_figures.py` · **Results:**
+`AnomalyPulse/report/results/`, figures in `Docs/images/m9-6/`
+
+Latency numbers are from `report/results/latency_m9_6.json`, built from the test set's live runs (350 test-set runs,
+20 stress runs, 2026-11-13 to 2026-11-16). Every figure is drawn from result files by one script and can be
+regenerated (see "How to reproduce"). The path being timed is in [PIPELINE.md](PIPELINE.md),
+[LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md) and [INCIDENT_STORE.md](INCIDENT_STORE.md).
 
 ## The short version
 
@@ -274,8 +275,8 @@ table and the store's retry log lines) and `report/data/manifests.json`. Their h
 working tree had other changes are in the file's `provenance`. A rerun of the figure script on the same inputs
 writes the same bytes. `report/fetch.py` re-downloads the manifests from AWS and needs credentials.
 
-## For M10
+## The headline figures
 
-The headline for the final report and deck is figure 6: about four minutes from fault to stored diagnosis, half of
-it CloudWatch's 2-minute settle. Figures 2, 3 and 4 carry the detection story; figure 3's red card is the honest
-limit, and figure 4 shows where the classifier's margin comes from.
+Figure 6 is the latency headline: about four minutes from fault to stored diagnosis, half of it CloudWatch's 2-minute
+settle. Figures 2, 3 and 4 carry the detection story; figure 3's red card is the honest limit, and figure 4 shows
+where the classifier's margin comes from. What could shorten the wait is in [FUTURE_WORK.md](FUTURE_WORK.md).

@@ -1,6 +1,25 @@
 # AnomalyPulse
 ## Serverless AI-Powered Incident Detection and Root-Cause Analysis
 
+> **Note (2026-12-05):** this is the plan the team started from, kept as it was. What was built is described in the
+> [README](../README.md). Where the build departed from this plan:
+>
+> - **The classifier** is a tuned logistic regression, not XGBoost: it scored higher on validation
+>   ([Decisions/ML.md](../Decisions/ML.md)).
+> - **RAG** became five runbooks picked by the classified incident type, with no Bedrock Knowledge Base
+>   ([Decisions/GENAI.md](../Decisions/GENAI.md)).
+> - **The live path** runs beside the CloudWatch-to-S3 shipper: a second log subscription feeds EventBridge, SQS, an
+>   aggregator and a window builder. The Diagnosis Lambda runs both models, and an incident store calls a separate
+>   explanation Lambda for Bedrock ([Decisions/LIVE_PATH.md](../Decisions/LIVE_PATH.md)).
+> - **The dashboard** is a static, five-page console run from the presenting laptop, reading a small read API
+>   ([Decisions/CONSOLE.md](../Decisions/CONSOLE.md)).
+> - **Symptom ordering:** Bedrock is given no observed sequence, so its diagnoses make no ordering claims
+>   ([INCIDENT_STORE.md](INCIDENT_STORE.md), "Known limits").
+> - **Detection latency** is dominated by CloudWatch's two-minute settle, not by the one-minute window §16 expected:
+>   about four minutes from fault to stored diagnosis ([M9-6_REPORT.md](M9-6_REPORT.md)).
+> - **Stretch goals:** SQS and EventBridge became part of the core path, and runbooks stood in for RAG. X-Ray, Step
+>   Functions, Cognito, automatic remediation, a `RECOVERING` class and 15-second windows were not built.
+
 ### Project Concept
 
 **Core question:**

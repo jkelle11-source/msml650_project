@@ -1,6 +1,8 @@
-# M5-3 report: incident classifier and Model 0 baseline
+# The incident classifier and the Model 0 baseline, on validation
 
-**Status:** validation numbers are measured (slots 561-700). Test-set results are M9's and are not in this document.
+Every number here is from validation (slots 561–700), where the served classifier was chosen. The same models on the
+test set are in [M9-2_REPORT.md](M9-2_REPORT.md) and [M9-3_REPORT.md](M9-3_REPORT.md); why logistic regression was
+chosen over XGBoost is in [Decisions/ML.md](../Decisions/ML.md).
 
 ## What is compared
 
@@ -55,26 +57,7 @@ Model 0 flags 90.6% of cascade windows under its stronger baseline (83.0% under 
 
 Cascade performance is reported as the time to recognize the multi-fault state, not as per-window accuracy. Start: the moment two faults are first active together (the run's first window with multi-fault time, at `window_start + 60 s - multi_fault_ms`). Recognized: the end of the first **labeled** window, at or after the start, that the model calls CASCADING_FAILURE. Excluded windows are never scored, so a DB-throttling onset minute (which holds the injector's burst-capacity surge) is never credited to a model, even when the cascade starts inside it. Model 0 cannot name a cascade, so it has no time to recognize.
 
-Across the 14 validation cascade runs, **every model has the same time in every run**: median 75.1 s, max 108.0 s, none never recognized.
-
-| Run | Time to recognize (s), all four models |
-|---|---|
-| exp-20261024T112908Z-a9bf | 43.6 |
-| exp-20261024T114909Z-5cfb | 53.4 |
-| exp-20261024T145915Z-2a18 | 108.0 |
-| exp-20261024T171919Z-3111 | 43.8 |
-| exp-20261024T175920Z-5fb3 | 89.3 |
-| exp-20261024T181921Z-addd | 38.3 |
-| exp-20261024T213927Z-1fe1 | 101.6 |
-| exp-20261024T232930Z-0017 | 82.6 |
-| exp-20261025T013934Z-cd7f | 73.6 |
-| exp-20261025T023936Z-9d10 | 74.8 |
-| exp-20261025T045940Z-4d92 | 75.4 |
-| exp-20261025T051941Z-3e14 | 81.7 |
-| exp-20261025T092948Z-b068 | 50.6 |
-| exp-20261025T094949Z-62bb | 75.6 |
-
-In every run all models call the cascade at the first window labeled CASCADING_FAILURE, so on validation this number is set by the one-minute windows and the labeler's 30 s rule, not by the models, and it does not separate them. The test set (M9) may. The 9 runs over 60 s are those where the first minute of overlap is an excluded onset minute or holds under 30 s of overlap.
+Across the 14 validation cascade runs, **every model has the same time in every run**: median 75.1 s, from 38.3 s to 108.0 s, and every cascade was recognized. All models call the cascade at the first window labeled CASCADING_FAILURE, so on validation this number is set by the one-minute windows and the labeler's 30 s rule, not by the models, and it does not separate them. The 9 runs over 60 s are those where the first minute of overlap is an excluded onset minute or holds under 30 s of overlap. `python -m ml.evaluate` lists each run's time.
 
 ## How to read the two signals
 
@@ -110,4 +93,4 @@ The Feature/Label Boundary guard (`features/guard.py`, M4-5) was run over every 
 
 ## Selected model
 
-**Logistic regression** (tuned, job `anomalypulse-hpo-261028173159-003-28af89d1`, package version `kNUehxgFp8NvWKB4nurs3JgoXXPOT_yY`), chosen on the highest validation macro-F1 (0.9923, against 0.9871 for the tuned XGBoost). The plan names XGBoost as the incident classifier (§17, step 8); measured on validation, the tuned XGBoost gets 15 windows wrong against logistic regression's 9, all of them in a fault's first minute. M9 reports every classifier on the test set, and this choice is not revisited on test numbers (M9-3 scored all four: [`M9-3_REPORT.md`](M9-3_REPORT.md)). It is already promoted as `incident_type`. A real Diagnosis Lambda call on 2026-10-31 returned HTTP 200, and the reply's `model.job` names this job. Nothing was promoted by M5-3.
+**Logistic regression** (tuned, job `anomalypulse-hpo-261028173159-003-28af89d1`, package version `kNUehxgFp8NvWKB4nurs3JgoXXPOT_yY`), on the highest validation macro-F1 (0.9923, against 0.9871 for the tuned XGBoost the plan named). It is the model promoted as `incident_type` and served live. The choice was not revisited on test numbers; on the test set all four classifiers are scored in [M9-3_REPORT.md](M9-3_REPORT.md), and the trees fell further than logistic regression.

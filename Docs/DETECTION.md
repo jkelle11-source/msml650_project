@@ -1,14 +1,16 @@
-# Anomaly detection (M5-2)
+# Anomaly detection
 
-**Owner:** Melisa · **Code:** `AnomalyPulse/ml/job/` (`train_iforest.py`, `train_binary.py`, `detection.py`),
-`AnomalyPulse/ml/compare_detectors.py` · **Used by:** M8-2 (live path), M9 (test-set metrics)
+**Code:** `AnomalyPulse/ml/job/` (`train_iforest.py`, `train_binary.py`, `detection.py`),
+`AnomalyPulse/ml/compare_detectors.py`
 
 Two detectors answer NORMAL vs ANOMALY for one window (plan §8); every incident label counts as ANOMALY.
 The **Isolation Forest** models production, where nobody labels incidents. The **supervised binary
-detector** (logistic regression) shows what labels buy. Both train through the M5-1 launcher and are
-packaged for the Diagnosis Lambda ([`ML_INFERENCE.md`](ML_INFERENCE.md)): the forest as a detector
+detector** (logistic regression) shows what labels buy. Both train through the launcher and are
+packaged for the Diagnosis Lambda ([ML_INFERENCE.md](ML_INFERENCE.md)): the forest as a detector
 (`task: anomaly_iforest`, `threshold` on `score_samples`), the supervised one as a classifier
-(`task: anomaly_binary`, classes `[ANOMALY, NORMAL]`). Neither is promoted; M8-2 promotes what it serves.
+(`task: anomaly_binary`, classes `[ANOMALY, NORMAL]`). The forest is the one served live, ahead of the classifier
+([LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md)); the supervised detector is a comparison point. Why the forest's cut-off is
+set as it is: [Decisions/ML.md](../Decisions/ML.md).
 
 ```bash
 cd AnomalyPulse
@@ -51,18 +53,14 @@ The forest scores each window; the cut-off is the one choice that needs any labe
 - `offset`: scikit-learn's own (−0.5), no labels at all.
 - `f1`: the best F1 on validation. Picked on the same labels it's scored on, so the optimistic case.
 
-The first version set `fpr` at 5% of every NORMAL window. Fault-start windows score as anomalous (they
-are), so that budget went on 19 of them, no healthy window was flagged, and the cut sat low enough to
-miss every DB-throttling window and most Lambda-degradation ones (recall 0.549; PR #83's review).
-
 The forest fits on the NORMAL training windows (`fit_on=normal`: "a quiet baseline week"), fault-start
 ones included. Fitting on healthy windows only did worse (recall 0.88 at 1% of healthy windows flagged).
 The fully label-free fit (`fit_on=all`) scores the same as the packaged forest at the 1% cut (recall
 1.000, 4 healthy windows flagged; ROC AUC 0.960 against 0.955).
 
-## Validation results (2026-10-31)
+## Validation results
 
-Jobs `anomalypulse-train-iforest-20261031T224214Z` and `anomalypulse-train-binary-20261031T224214Z`
+Measured 2026-10-31 on jobs `anomalypulse-train-iforest-20261031T224214Z` and `anomalypulse-train-binary-20261031T224214Z`
 (119 s and 114 s billed): both Completed, every launcher check PASS. Validation is 140 runs, 885
 windows: 510 incident, 336 healthy, 39 fault-start.
 
@@ -98,7 +96,7 @@ Isolation Forest cut-off rules on validation:
 | `offset` | −0.5000 | 0.678 | 0.786 | 0.064 | 0 | 24 of 39 |
 | `f1` | −0.3926 | 1.000 | 0.964 | 0.101 | 0 | 38 of 39 |
 
-**M4-5 guard:** PASS on both packages' 106 columns.
+**The Feature/Label Boundary guard** passes on both packages' 106 columns.
 
 ### Detection latency
 
@@ -120,16 +118,17 @@ scorable at that minute's end (60 − *s* s) if it ran at least 30 s of it, or e
 end (120 − *s* s). DB throttling's clock starts at `label_from`, and that minute is excluded as onset,
 so its runs take 60–120 s (median 97.2 s for both).
 
-## For M9
+## On the test set
 
-- Report `fpr` against the labels, with `fpr_healthy` and `fault_start_flagged` beside it.
-- Time detection from labeled incident windows only; db_throttling_onset minutes are never scored.
-- The forest's cut-off is this package's `threshold`, set on validation, never on the test set.
-- **M9-2's result:** that cut-off didn't survive the test set's shifted endpoint mix. The forest flagged all 2,280 test
-  windows, while the default-mix stress runs from the same day had 0 of 20 healthy windows flagged
-  ([`M9-2_REPORT.md`](M9-2_REPORT.md)).
+The test set is scored the same way: `fpr` against the labels with `fpr_healthy` and `fault_start_flagged` beside it,
+and detection timed from labeled incident windows only, so a DB-throttling onset minute is never scored. The forest's
+cut-off is this package's `threshold`, set on validation and never changed. **It didn't survive the test set's shifted
+endpoint mix:** the forest flagged all 2,280 test windows, while the default-mix stress runs from the same days had 0
+of 20 healthy windows flagged ([M9-2_REPORT.md](M9-2_REPORT.md)). Live, a window counts only when the classifier also
+names a fault, so the deployed rule still caught 99.9% of the test set's fault windows, with false alarms on 2.4% of
+its healthy ones.
 
-## On the live path (M8-1)
+## On the live path
 
 Live windows are built as training's were, but with no labels their temporal columns look back over every
 earlier minute, and the live path scores minutes no label covers. Measured on validation
@@ -138,18 +137,18 @@ of 336 (the first NORMAL minute after idle time). It also flags every minute who
 for about 3 minutes after a fault ends, and the first full minute after idle time. None of those minutes is
 labeled, so no metric above counts them.
 
-## Where live traffic comes from (measured 2026-11-07)
+## Where live traffic comes from
 
-The first live runs (M8-2's checks, 2026-11-06 and 07) sent their traffic from laptops, and the forest flagged
-about half of their healthy minutes. The same 90-minute NORMAL run from the runner host, which sent all of
-`v1`'s traffic, brought it back to `v1`'s rate:
+The first live runs (the live-path checks of 2026-11-06 and 07) sent their traffic from laptops, and the forest
+flagged about half of their healthy minutes. A 90-minute NORMAL run from the runner host, which sent all of `v1`'s
+traffic, brought it back to `v1`'s rate (measured 2026-11-07):
 
 | Healthy minutes | Traffic from | Minutes | Flagged | Median score |
 |---|---|---|---|---|
 | `v1`, slots 1–700 (2026-10-20 to 25) | the runner | 1,680 | 38 (2.3%) | −0.336 |
 | `exp-20261107T221455Z-febb`, NORMAL, 90 minutes | the runner | 88 | 2 (2.3%) | −0.344 |
-| M8-2's six live checks | laptops | 33 | 16 (48.5%) | −0.367 |
-| `exp-20261123T070939Z-ac0c`, NORMAL, 23 minutes (M10's healthy check) | the runner | 21 | 15 (71.4%) | −0.376 |
+| The six live-path checks of 2026-11-06 and 07 | laptops | 33 | 16 (48.5%) | −0.367 |
+| `exp-20261123T070939Z-ac0c`, NORMAL, 23 minutes (the demo's healthy check) | the runner | 21 | 15 (71.4%) | −0.376 |
 | `exp-20261123T211018Z-7dbe`, NORMAL, 23 minutes (the same check, repeated) | the runner | 21 | 1 (4.8%) | −0.357 |
 
 "Healthy" is the table above's rule: for a live run, from the manifest, its full minutes after the startup minute
@@ -160,7 +159,9 @@ and before the fault starts. A live window scores the same in the Diagnosis Lamb
   warm-up. At 21:10 UTC it flagged 1 of 21, and none of those 16. The classifier called every minute `NORMAL` in both,
   so no incident opened. After the warm-up, Product's mean Lambda duration was 2.90 ms in the first run and 2.42 in the
   second (validation 2.23), and Order's mean DynamoDB latency 4.35 and 3.97 ms (3.48). Why it varies isn't known: no
-  service's code has changed since 2026-10-16, and two runs can't separate time of day from other causes.
+  service's code has changed since 2026-10-16, and two runs can't separate time of day from other causes. The demo's
+  later healthy checks flagged 0 of those 16 minutes on 2026-11-26 and 12-01, and 3 of 16 on 12-05; none opened an
+  incident ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Evidence").
 - **What differs is the services' tail latency.** With laptop traffic, Product's p95 latency was 7.4 ms (runner
   6.2, `v1` 6.1), Order's p50 4.0 ms (runner and `v1` 3.3), and Order's DynamoDB latency and both Lambdas' p95
   duration were higher. These are measured inside the services, so the client changes what they see; why is not
@@ -175,5 +176,5 @@ and before the fault starts. A live window scores the same in the Diagnosis Lamb
 - **The classifier was unaffected:** it called every flagged healthy minute NORMAL, so none opened an incident
   ([`LIVE_DIAGNOSIS.md`](LIVE_DIAGNOSIS.md)).
 
-So every live run's traffic comes from the runner ([`DATASET.md`](DATASET.md), "The runner host"), as the test
-set's will (M9-1). The first healthy minute after idle time is still flagged; M10's 6-minute start covers it.
+So every live run's traffic comes from the runner ([DATASET.md](DATASET.md), "The runner host"), as the test set's
+did. The first healthy minute after idle time is still flagged; the demo's 6-minute warm-up covers it.

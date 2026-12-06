@@ -1,23 +1,23 @@
-# Cascading failure (M3-5)
+# Cascading failures
 
 A cascade is one run with several faults whose windows start one after another and overlap.
-It is a `runner.Plan`, so the lock, the manifest and the teardown are the framework's.
+It is a `runner.Plan`, so the lock, the manifest and the teardown are the framework's
+([SIMULATOR_INTERFACE.md](SIMULATOR_INTERFACE.md)). The four cascade templates dataset `v1` uses, and their bands,
+are in [EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md), "Cascade templates".
 
 ```bash
 cd AnomalyPulse
-python -m simulator start-cascade --spec simulator/cascades/example.json --seed 7 --dry-run
-caffeinate -is python -m simulator start-cascade --spec simulator/cascades/<your-spec>.json
+python -m simulator start-cascade --spec simulator/cascades/example.json --seed 7 --dry-run    # no AWS
+bash infra/runner/drive.sh run cascade start-cascade --spec simulator/cascades/example.json   # a real run, on the runner
 ```
 
-Run it from `AnomalyPulse/`, under `caffeinate -is` like every real run (a sleeping laptop fails
-the run). `--dry-run` prints the manifest the run would start with and the planned concurrency
-(no AWS). The same `--seed` gives the same params and the same onset jitter.
+`--dry-run` prints the manifest the run would start with and the planned concurrency. The same `--seed` gives the
+same params and the same onset jitter.
 
-Like `start-incident`, it sends baseline traffic for the whole run: 20 rps in the plan's mix by
-default, the rate M4 uses for every run. `--rps`, `--users` and `--mix` change it. The traffic
-spike and retry amplification act through that traffic, so a cascade with either needs it.
-The example spec runs 20 minutes (300 s baseline, 600 s cascade, 300 s recovery) and uses
-`db-throttling` (M3-3).
+Like `start-incident`, it sends baseline traffic for the whole run: 20 rps in the plan's mix by default. `--rps`,
+`--users` and `--mix` change it. The traffic spike and retry amplification act through that traffic, so a cascade
+with either needs it. The example spec runs 20 minutes (300 s baseline, 600 s cascade, 300 s recovery): a traffic
+spike, then DB throttling, a slowdown of Order, and retry amplification.
 
 ## Spec
 
@@ -43,8 +43,8 @@ ends). Unknown keys are errors. Magnitudes come from bands in the spec, never fr
   `max_in_flight`), `retries_cancelled`.
 
 Its label is `CASCADING_FAILURE`, and a `CASCADING_FAILURE` manifest needs two or more faults
-active at once, so a run of `retry-amplification` alone is refused. Its bands are not in the
-plan's §6b table yet; M4-3 defines them.
+active at once, so a run of `retry-amplification` alone is refused. Its bands are in
+[EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md).
 
 ### It needs failures to amplify
 
@@ -53,7 +53,7 @@ time makes requests fail. In the validation run below, 2.1× DB throttling and a
 slowdown failed only 19 of 50,490 requests, so the stage retried **1** request and its phase looks
 like the one before it. Throttling degrades as latency first (Product's retries absorb it):
 
-| `db-throttling` ratio | Product 5xx (validation, 200 RCU) |
+| `db-throttling` ratio | Product 5xx (200 RCU) |
 |---|---|
 | 1.75×, 3.0× | 0 |
 | 5.5× | ~1% |
@@ -78,59 +78,24 @@ cascade.multi_fault_windows(manifest)    # only the stretches with 2+ active
 cascade.multi_fault_windows(manifest, exclude_injectors=("retry-amplification",))
 ```
 
-Use only COMPLETED manifests. Windows before the second fault begins have one fault active and
-are labeled by it. Decide with M4 whether retry amplification counts as a fault for this
-(it adds load; it is not a service failure) and pass `exclude_injectors` if not.
+Use only `COMPLETED` manifests. Windows before the second fault begins have one fault active and are labeled by it.
+Retry amplification does not count as a fault for "two or more faults active": it adds load and fails nothing itself,
+so the labeler passes `exclude_injectors=("retry-amplification",)` ([LABELING.md](LABELING.md)).
 
 ## Cost and teardown
 
 - `build_plan` refuses a run longer than 30 minutes (baseline + cascade + recovery); `--max-run`
   raises it on purpose. The workload sends traffic the whole run, so length is cost.
-- Ctrl-C or a failure: the runner stops every injector (retries go back to 0), deletes the
+- An interruption or a failure: the runner stops every injector (retries go back to 0), deletes the
   experiment's fault-config items, writes FAILED/ABORTED and releases the lock.
 - A killed process: `python -m simulator cleanup` (add `--force` only if the run is dead).
 
-## Validation (2026-10-15)
+## Evidence
 
-`exp-20261015T181216Z-ab5c`: `simulator/cascades/example.json`, seed 301, 20 rps, on the deployed
-stack (200 RCU `anomalypulse-products-v2`), from a laptop under `caffeinate -is`. `COMPLETED`; the lock
-was released and no fault items were left.
-
-| Stage | Window (UTC) | Measured |
-|---|---|---|
-| `traffic-spike` 3.2× | 18:17:16–18:27:16 | 64.19 rps sent, 0 dropped |
-| `db-throttling` 2.1× | 18:18:34–18:27:16 | surge ended on a throttle after 33.5 s; 420 reads/s (`achieved_fraction` 1.00); 56.5% steady throttle rate; the app's `GetItem` 2,338 and `Scan` 11,545 throttled requests |
-| `lambda-degradation` 380 ms, Order | 18:19:33–18:27:16 | (see Order below) |
-| `retry-amplification` 1.7 | 18:20:23–18:27:16 | 1 request retried (see "It needs failures to amplify") |
-
-Landed telemetry, by phase (`python -m simulator.telemetry_report`):
-
-| Phase | Product rps, p95 | Cart rps | Order rps, p50/p95 | Payment rps |
-|---|---|---|---|---|
-| baseline | 14.9, 8 ms | 2.1 | 2.9, 4/26 ms | 0.9 |
-| + spike | 47.8, 7 ms | 6.3 | 10.2, 4/24 ms | 3.3 |
-| + db-throttling | 48.1, 782 ms (0.6% 5xx) | 7.1 | 9.8, 4/23 ms | 3.4 |
-| + lambda-degradation | 47.7, 1,586 ms | 6.9 | 9.3, 454/474 ms | 3.4 |
-| + retry-amplification | 48.2, 787 ms | 6.4 | 9.5, 453/472 ms | 3.2 |
-| recovery | 15.0, 7 ms | 2.1 | 3.0, 4/25 ms | 1.0 |
-
-M3-5's Definition of Done:
-
-- [x] Correlated symptoms across ≥3 services: every service carries the spike's 3.2×, Product's
-  latency rises with the throttling and Order's with the degradation, and all of it recovers.
-- [x] The concurrency timeline is recorded: the manifest's activations, the CLI's printout and the
-  telemetry report's phases cut at the same boundaries (also a unit test).
-- [x] Reproducible and cost-bounded: seeded params and onsets, a 30-minute cap, the framework's teardown.
-
-## Open for M4
-
-- **Cascade specs** (M4-3): which stages, bands and onset delays the 70 training and 30 test
-  cascades use. Any spec with `retry-amplification` overlaps it with a failing stage (above).
-- **Bands for `retries_per_failure`** (M4-3), interleaved like the plan's other bands.
-- **Does `retry-amplification` count as a fault** for "two or more faults active" (M4-4)? It adds
-  load and fails nothing itself. If not, label with `exclude_injectors=("retry-amplification",)`.
-- **`offered_ratio` in a cascade is a lower bound.** `db-throttling` measures the application's own
-  reads over the 3 minutes before its window; a spike that began within those minutes is only partly
-  counted (here 11.4 RCU/s against ~24 during the window: 2.16 recorded, ~2.22 seen by DynamoDB; the
-  56.5% throttle rate fits the higher figure). The band parameter is `load_ratio`, which this does not
-  affect.
+- 2026-10-15: the example spec (`exp-20261015T181216Z-ab5c`, seed 301, 20 rps) ran `COMPLETED`, released its lock and
+  left no fault items. Its landed telemetry showed correlated symptoms across services: every service carried the
+  spike's 3.2×, Product's p95 rose with the throttling (to 782 ms) and Order's p50 with the slowdown (4 to 454 ms), and
+  all of it recovered. The manifest's activations, the CLI's printout and the telemetry report cut its phases at the
+  same boundaries.
+- Dataset `v1` holds 100 cascades (70 training and validation, 30 test), every one accepted
+  ([TRAINING_SET.md](TRAINING_SET.md), [TEST_SET.md](TEST_SET.md)).

@@ -1,11 +1,7 @@
-# AnomalyPulse Telemetry Contract
+# Telemetry contract
 
-**Status:** frozen in M2-1 · **Schema version:** 1.0 · **Owner:** Jake (infra)
-
-The single agreement every service Lambda emits against. If you are instrumenting a
-service (M2-2…M2-5), this page plus the layer is all you need.
-
----
+What every request's telemetry record holds, how it reaches S3, and the CloudWatch metrics collected beside it.
+Record schema version 1.0. Why it is built this way: [Decisions/SHOP_AND_TELEMETRY.md](../Decisions/SHOP_AND_TELEMETRY.md).
 
 ## Canonical sources (don't copy field lists by hand)
 
@@ -15,25 +11,19 @@ service (M2-2…M2-5), this page plus the layer is all you need.
 | **Validator** | `AnomalyPulse/layers/telemetry/python/schema_validator.py` | `validate(record) -> (ok, errors)`; `validate_or_raise(record)`. |
 | **Field catalog** (all tiers) | `AnomalyPulse/infra/shared/field_catalog.json` | Registry of every field incl. Tier-2. The only home for Tier-2 definitions. |
 
-Both schema and validator ship in the **`anomalypulse-telemetry` Lambda layer** (attached to
-every function via `Globals`). **Import the layer — never transcribe the field list.**
+The schema and the validator ship in the **`anomalypulse-telemetry` Lambda layer**, attached to every function.
 
----
+## Emitting a record
 
-## How to emit
-
-1. `print()` **one JSON object per request** to stdout. That's it — the shipper collects it
-   from CloudWatch Logs asynchronously, off the request path. Don't write to S3 from a handler.
-2. **Emit all 14 fields on every record.** If a field doesn't apply to your service, emit
-   `null` — **never omit it.** (`additionalProperties: false` also means a stray or misspelled
-   field gets the whole record **rejected**.)
-3. **`timestamp`** — millisecond precision, UTC, `...Z` (e.g. `2026-09-30T22:12:42.081Z`).
-   Enforced by regex `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`.
-4. **`request_id`** — propagate the **same** id into any downstream call, so a request can be
-   reconstructed across services by correlation. (This is what makes the "observed sequence"
-   narration possible later; full X-Ray tracing stays a stretch goal.)
-
----
+1. A handler `print()`s **one JSON object per request** to stdout. The shipper collects it from CloudWatch Logs,
+   off the request path; no handler writes to S3.
+2. **Every record has all 14 fields.** A field that doesn't apply to the service is `null`, never omitted. The schema
+   rejects unknown fields, so a stray or misspelled field gets the whole record rejected.
+3. **`timestamp`** is UTC with millisecond precision, ending in `Z` (`2026-09-30T22:12:42.081Z`), enforced by the
+   regex `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`.
+4. **`request_id`** is passed on to any downstream call (Order passes its own to Payment), so one request can be
+   followed across services by correlation. That is what lets the system describe the observed order of symptoms
+   without distributed tracing.
 
 ## Fields & tiers
 
@@ -64,8 +54,8 @@ ML features.** Emit on every event; `null` when not applicable.
 | `dependency_error` | boolean \| null | true if the dependency call failed or timed out |
 
 **Tier-2 ground-truth / diagnostic** — encodes or reveals the injected cause. **NEVER emitted on
-the request path.** Used only for labeling and evaluation. The M4 feature-engineering build guard
-fails the build if any Tier-2 name reaches the training matrix.
+the request path.** Used only for labeling and evaluation. The feature matrix's guard
+([FEATURE_MATRIX.md](FEATURE_MATRIX.md)) fails the build if any Tier-2 name reaches it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -80,27 +70,27 @@ fails the build if any Tier-2 name reaches the training matrix.
 > keep it that way. In particular, never synthesize a `db_throttled` boolean into telemetry;
 > the observable signal is the CloudWatch `ThrottledRequests` **count**, collected separately.
 
----
-
 ## Where it lands (S3)
 
-Bucket name is published to SSM at `/anomalypulse/telemetry/bucket/name`
-(`anomalypulse-telemetry-<account>-<region>`).
+The telemetry bucket, `anomalypulse-telemetry-<account>-<region>` (published at `/anomalypulse/telemetry/bucket/name`):
 
 ```text
-raw/service=<svc>/dt=<YYYY-MM-DD>/part-<request_id>.json   ← NDJSON, one object per shipper batch
-errors/service=<svc>/dt=<YYYY-MM-DD>/part-<request_id>.json ← lines that failed to parse (quarantine)
-datasets/<name>/tier1/…, datasets/<name>/tier2/…           ← M4's dataset: each run's records, windows, labels (Docs/DATASET.md)
+raw/service=<svc>/dt=<YYYY-MM-DD>/part-<request_id>.json      request records, NDJSON, one object per shipper batch
+errors/service=<svc>/dt=<YYYY-MM-DD>/part-<request_id>.json   lines the shipper could not parse
+metrics/service=<svc>/dt=<YYYY-MM-DD>/metrics-<time>.json     the metrics extractor's snapshots (below)
+experiments/<experiment_id>/manifest.json                     each simulator run's manifest, its ground truth
+datasets/<name>/tier1/…, datasets/<name>/tier2/…              dataset v1 and the validation datasets (DATASET.md)
+pipeline/…                                                    the live pipeline's records, health and windows (PIPELINE.md)
 ```
 
-- `service=…/dt=…` are **Hive-style key segments** — a naming convention that lets Athena/Glue
-  discover partitions later. S3 itself is a flat key store; `dt` is **date** granularity.
-- `raw/` objects **expire after 90 days** (lifecycle rule `expire-raw-telemetry`).
-- **A record can land more than once.** CloudWatch Logs delivers to the shipper at least once, and
-  a redelivered batch is written again. One M3-2 validation run landed 43 records twice, byte for
-  byte. Readers deduplicate by `(service, request_id)`.
-
----
+- **`raw/` and `metrics/` expire after 90 days**; nothing else does. The dataset export copies each run's records and
+  snapshots into `datasets/`, which is what keeps them.
+- `service=…/dt=…` are Hive-style key segments, so a reader can select a service and a date by prefix.
+- **A record can land more than once.** CloudWatch Logs delivers to the shipper at least once, and a redelivered batch
+  is written again: one validation run landed 43 records twice, byte for byte. Readers deduplicate by
+  `(service, request_id)`.
+- **Records carry no `experiment_id`.** A run's telemetry is everything in its time range
+  ([SIMULATOR_INTERFACE.md](SIMULATOR_INTERFACE.md), "Reading a manifest").
 
 ## Pipeline (how a record gets from `print()` to S3)
 
@@ -117,6 +107,21 @@ shipper Lambda  (anomalypulse-telemetry-shipper)
 S3  raw/service=<svc>/dt=<date>/…
 ```
 
-Service owners only ever `print()` a valid JSON line. The CloudWatch subscription, the shipper,
-and the S3 layout are Jake's infra — invisible to the services and swappable later (M8) without
-changing this contract, because the `raw/service=/dt=/` layout is the durable interface.
+The live pipeline reads the same log groups through a second subscription filter ([PIPELINE.md](PIPELINE.md)). The
+shipper and the `raw/` layout don't change for it.
+
+## CloudWatch metrics
+
+Some signals never reach a handler's log line: a DynamoDB read throttled inside the SDK's retries, or a Lambda
+invocation rejected before the handler runs. The metrics extractor (`anomalypulse-metrics-extractor`,
+`AnomalyPulse/infra/shared/metrics_extractor/`) collects them from CloudWatch. Once a minute, at about :29, it reads
+the minute that ended 2 minutes earlier (`METRICS_LAG_MINUTES`), so CloudWatch has finished publishing it, and writes
+one snapshot per service under `metrics/`:
+
+- **for each table** (Product, Cart, Order): consumed read and write capacity, `ThrottledRequests` summed over every
+  operation, and read and write throttle events;
+- **for each function** (all four services): mean duration, throttles, cold starts and mean init duration.
+
+A snapshot stamped `T` covers the minute `[T − 1 min, T)`. Its throttle counts are Tier-1, what a monitor sees,
+unlike the Tier-2 `db_throttled` flag. The feature matrix takes 19 of these values: the tables' five counts and each
+function's throttles ([FEATURE_MATRIX.md](FEATURE_MATRIX.md)).

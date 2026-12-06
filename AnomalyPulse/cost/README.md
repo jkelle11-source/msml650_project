@@ -1,50 +1,27 @@
-# What the rest of the plan will cost (M9-4)
+# Cost: measured, and the estimate made before the test set
 
-> **Measured since (2026-11-23):** M9-4's results, from the test set's own batches, are in
-> [Docs/COST_AND_PERFORMANCE.md](../../Docs/COST_AND_PERFORMANCE.md) (`collect_m9.py`, `measured.py`, `inputs/m9/`,
-> `results/`). The test set cost $103.97 at list price ($0.28 a run). This estimate's expected case had $30.25 of
-> API Gateway for 390 runs (validation runs and reruns included); the 371 test-set runs measured $29.09. This page
-> is the estimate made before M9-1.
+Two pieces of work on what AnomalyPulse costs on AWS:
 
-An estimate of the AWS bill for the rest of the project plan, built from the account's own measured usage. Written
-2026-11-12, before M9-1. **Owner:** Jake. **Code:** `estimate.py` (the model), `collect.py` (its inputs), and
-`test_estimate.py`.
+- **Measured** (the results): `collect_m9.py` gathers the test set's usage, bill and operational metrics from AWS,
+  read-only, into `inputs/m9/`; `measured.py` turns them into `results/` without AWS. What they found is in
+  [Docs/COST_AND_PERFORMANCE.md](../../Docs/COST_AND_PERFORMANCE.md): the test set cost $103.97 at list price, $0.28 a
+  run.
+- **Estimated** (before the test set, 2026-11-12): `estimate.py` priced the rest of the plan run by run from October's
+  measured usage, from the inputs `collect.py` wrote to `inputs/`. It expected about $127 for November with tax (range
+  $106–$173). Its expected case had $30.25 of API Gateway for 390 runs; the 371 test-set runs measured $29.09.
 
 ```bash
 cd AnomalyPulse
-python3 -m cost.estimate              # the breakdown, from the committed inputs (no AWS)
-python3 -m pytest cost -q             # 68 tests: the estimate's 23 and the measured results' 45
-python3 -m cost.collect --profile dev # refresh inputs/ (read-only; about 6 Cost Explorer calls at $0.01)
+python3 -m cost.measured                    # the measured results, from cost/inputs/m9/ (no AWS)
+python3 -m cost.estimate                    # the estimate's breakdown, from cost/inputs/ (no AWS)
+python3 -m pytest cost -q                   # the estimate's tests and the measured results' (no AWS)
+python3 -m cost.collect_m9 --profile dev    # collect the measured inputs again (read-only, about $0.12)
 ```
 
-## The result (2026-11-12)
+## How the estimate is built
 
-The student credit ended on 2026-10-31, so all of this is billed. M9 is due Nov 22 and M10 Nov 29, so nearly all
-of the remaining spend falls in **November: about $127 with tax (range $106–$173)**, $16.43 of it already spent.
-
-| November 2026, before tax | Low | Expected | High |
-|---|---|---|---|
-| So far (Nov 1 to Nov 12 morning UTC) | $16.43 | $16.43 | $16.43 |
-| M9-1 API Gateway requests | $25.02 | $30.25 | $37.49 |
-| Lambda (November, after the free allowance) | $19.71 | $25.64 | $33.72 |
-| Bedrock: test-set and M10 diagnoses, M9-5's runbook comparison | $10.92 | $17.64 | $42.77 |
-| Fixed to Nov 30: Products table at 200 RCU, runner disk, S3, ECR | $14.89 | $14.89 | $14.89 |
-| M9-1 S3, DynamoDB writes, EventBridge (including the pipeline) | $5.46 | $5.61 | $5.97 |
-| M9-1 runner time (runs, batch overheads, idle tails) | $5.12 | $5.48 | $6.14 |
-| CloudWatch logs and API requests, SQS (after free allowances) | $3.62 | $4.30 | $5.28 |
-| M10 dry runs and demo | $0.91 | $1.22 | $1.83 |
-| Log queries and Cost Explorer calls | $0.20 | $0.50 | $2.00 |
-| **November total** | **$102.28** | **$121.97** | **$166.52** |
-| **With tax** (at November's rate so far, 3.8%) | **$106.21** | **$126.65** | **$172.91** |
-
-**December**, with no planned work after the demo (before tax): $0 if everything is deleted by Nov 30; $4.07 if
-the runner and the Products table are deleted after M10, as the plan says, and the rest is kept; $22.36 if nothing
-is deleted.
-
-The expected case has 390 runs on the runner for M9-1 (350 test, 20 stress, 16 validation, 4 reruns), 326
+The expected case had 390 runs on the runner for the test set (350 test, 20 stress, 16 validation, 4 reruns), 326
 incidents and 594 Bedrock calls.
-
-## How it is built
 
 1. **Usage per run, measured.** Every October run's API requests, each service Lambda's GB-seconds and
    invocations, and its log bytes, from CloudWatch's 5-minute metrics over that run's own window
@@ -84,17 +61,7 @@ normal runs).
   of Claude Opus 4.6 and an hour each of a NAT gateway and a t3.micro.
 - Tax beyond November's effective rate so far.
 
-## What it means
-
-- The "Student" budget ($100 a month) will alert during M9-1. Its forecast alert comes first, then the actual-spend
-  alerts at $50, $80 and $100. That's expected, not a fault.
-- November's invoice, about $127, is issued in early December: the account needs a payment method by then.
-- Deleting the runner (`anomalypulse-runner`, with `anomalypulse-runner-idle-stop`) and the Products table right
-  after the demo saves about $18 in December. Delete `anomalypulse-runner`; never update it (Docs/DATASET.md).
-- For M9-4's deliverables, `estimate.py`'s per-run usage gives the cost per experiment and per inference once
-  M9-1's runs are in: rerun `collect.py` with the test set's window.
-
-## The inputs (`inputs/`)
+## The estimate's inputs (`inputs/`)
 
 | File | What | From |
 |---|---|---|

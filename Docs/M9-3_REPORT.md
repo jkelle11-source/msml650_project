@@ -1,11 +1,11 @@
-# M9-3 report: the threshold baseline beside the test-set results, and the evaluation-integrity statement
+# The threshold baseline beside the test-set results, and the Evaluation Integrity Statement
 
-**Status:** final. Test-set numbers are from `AnomalyPulse/ml/m9_3_results/baseline_m9_3.json` and `.md`, generated
-2026-11-24 from the clean commit `a78f86e` (seed 20261118, 1000 bootstrap resamples over whole runs). That run also
-scored M9-2's detectors and live classifier again and reproduced M9-2's published numbers exactly
-([`M9-2_REPORT.md`](M9-2_REPORT.md)). **Owner:** Rachel · **Code:** `AnomalyPulse/ml/m9_3_baseline.py`,
-`m9_3_report.py` · **Reads:** [`TEST_SET.md`](TEST_SET.md), [`EVALUATION_INTEGRITY.md`](EVALUATION_INTEGRITY.md),
-[`M5-3_REPORT.md`](M5-3_REPORT.md)
+**Code:** `AnomalyPulse/ml/m9_3_baseline.py`, `m9_3_report.py` · **Results:** `AnomalyPulse/ml/m9_3_results/`
+
+Test-set numbers are from `baseline_m9_3.json` and `.md`, generated 2026-11-24 from the clean commit `a78f86e` (seed
+20261118, 1000 bootstrap resamples over whole runs). That run also scored the detectors and the live classifier again
+and reproduced [M9-2_REPORT.md](M9-2_REPORT.md)'s published numbers exactly. The controls the statement rests on are
+in [EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md); Model 0 is defined in [M5-3_REPORT.md](M5-3_REPORT.md).
 
 ## The short version
 

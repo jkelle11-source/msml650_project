@@ -1,11 +1,13 @@
-# Model Packages and the Diagnosis Lambda (M5-1)
+# Model packages and the Diagnosis Lambda
 
-**Owner:** Jake · **Launcher:** `AnomalyPulse/ml/launch.py` · **Training script:** `AnomalyPulse/ml/job/train.py` ·
-**Lambda:** `AnomalyPulse/ml/diagnosis/` (`handler.py`, `Dockerfile`) · **Stack:** `anomalypulse-ml`
+**Launcher:** `AnomalyPulse/ml/launch.py` · **Job scripts:** `AnomalyPulse/ml/job/` · **Lambda:**
+`AnomalyPulse/ml/diagnosis/` (`handler.py`, `Dockerfile`) · **Stack:** `anomalypulse-ml`
 (`AnomalyPulse/infra/ml/template.yaml`)
 
-How a trained model gets from a SageMaker job into the Diagnosis Lambda, what a package must hold for the
-Lambda to load it, how to call the Lambda, and how to measure what each call costs (M9-4).
+How a model is trained in SageMaker and reaches the Diagnosis Lambda, what a package must hold for the Lambda to load
+it, how to call the Lambda, and what each call costs. The models themselves are in [DETECTION.md](DETECTION.md) and
+[M5-3_REPORT.md](M5-3_REPORT.md); how the live path uses them is in [LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md); why
+training and inference are split this way is in [Decisions/ML.md](../Decisions/ML.md).
 
 ---
 
@@ -66,22 +68,40 @@ Lambda installs). A library the Lambda doesn't install is refused. The Lambda ru
 training's 3.10; on 2026-10-28 and 10-29, the promoted model, an XGBoost classifier and an Isolation Forest
 each gave identical outputs under both on all 885 validation windows.
 
-**Adding your model (M5-2, M5-3).** Write a job script in `ml/job/` and train it through the launcher
-with `python -m ml.launch train --script ml/job/<yours>.py` (and `tune --script … --range …`; the
-handoff, [`Handoffs/M5-1_Handoff.md`](../Handoffs/M5-1_Handoff.md), has the details). The training image
-has every pinned library. Write the same two files, with your model's own `task`:
+**Models in this format.** Every job script writes the same two files, with its model's own `task`:
 
 - **An XGBoost classifier** lists `xgboost` 3.0.5 in `libraries`. The Lambda installs it, and accepts its
   numbered classes as described above.
-- **An Isolation Forest** is a detector. Choose its threshold however you like (scikit-learn's own
-  `predict` uses `offset_`, which the default `contamination="auto"` sets to −0.5), and record it in
+- **An Isolation Forest** is a detector. Its threshold is chosen when it is trained (scikit-learn's own
+  `predict` uses `offset_`, which the default `contamination="auto"` sets to −0.5) and recorded in
   `model.json`; the Lambda never picks one. `handler.detect(pipeline, meta, vectors)` returns each window's
   `(score, anomalous)`. With `threshold` set to the model's `offset_`, it flags exactly what `predict` flags.
-  M5-2's forest sets it from validation's healthy windows ([`DETECTION.md`](DETECTION.md)).
-- **Serving more than one model is M8-2's, and built** ([`LIVE_DIAGNOSIS.md`](LIVE_DIAGNOSIS.md)). The
-  classifier still comes from `ANOMALYPULSE_MODEL_POINTER`, which refuses a detector. A detector named by
-  `ANOMALYPULSE_DETECTOR_POINTER` (`/anomalypulse/ml/models/anomaly_iforest`) turns on the window → detector →
-  classifier path. Without one, the reply below is unchanged.
+  The served forest's threshold comes from validation's healthy windows ([DETECTION.md](DETECTION.md)).
+- **The Lambda serves two models.** The classifier comes from `ANOMALYPULSE_MODEL_POINTER`, which refuses a
+  detector. A detector named by `ANOMALYPULSE_DETECTOR_POINTER` (`/anomalypulse/ml/models/anomaly_iforest`) turns on
+  the window → detector → classifier path ([LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md)). Without one, the reply below is
+  unchanged.
+
+## Training a model
+
+Every job runs in SageMaker as `anomalypulse-sagemaker-training`, with network isolation on: its code arrives through
+a `code` channel, and its data through manifest channels that list exactly the files it may read, from `v1`'s
+training and validation runs only. The launcher never reads a feature or a label itself.
+
+```bash
+cd AnomalyPulse
+python -m ml.launch train --dry-run                  # print the request; upload and create nothing
+python -m ml.launch train -C 0.5                     # one job of ml/job/train.py, the logistic regression
+python -m ml.launch train --script ml/job/train_incident_xgb.py --set max_depth=4         # another job script
+python -m ml.launch tune --script ml/job/train_incident_xgb.py --range learning_rate=0.01:0.3:log --jobs 8
+```
+
+The launcher runs as the `ml` profile (the trainer role) by default. A job script lives in `ml/job/`, named after its
+model (`train_<model>.py`, never after a library, because the job's code folder comes first on its import path), and
+reads its channels with `train.py`'s helpers (`load_runs`, `training_rows`, `to_matrix`). `load_runs` refuses any run
+from the test set ([TEST_SET.md](TEST_SET.md)). `--set NAME=VALUE` sends a setting; `--range NAME=LOW:HIGH[:log]` lets
+the tuner choose one, maximizing validation macro-F1. The job scripts are `train.py` (logistic regression, the served
+classifier), `train_incident_xgb.py`, `train_incident_rf.py`, `train_iforest.py` and `train_binary.py`.
 
 ## Promoting a model
 
@@ -116,9 +136,9 @@ reads only `uri` and `version_id`.
 
 ## Calling the Lambda
 
-`anomalypulse-diagnosis` (us-east-2): an arm64 container image with 1024 MB and a 60 s timeout. Live, M8-2's
-rule invokes it with each WindowReady event ([`LIVE_DIAGNOSIS.md`](LIVE_DIAGNOSIS.md)). It can also be
-invoked directly:
+`anomalypulse-diagnosis` (us-east-2): an arm64 container image with 1024 MB and a 60 s timeout. Live, a rule on the
+pipeline bus invokes it with each WindowReady event ([LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md)). It can also be invoked
+directly:
 
 ```bash
 aws lambda invoke --function-name anomalypulse-diagnosis --cli-binary-format raw-in-base64-out \
@@ -130,10 +150,9 @@ aws lambda invoke --function-name anomalypulse-diagnosis --cli-binary-format raw
 `columns`, each an int or a float. One window is about 4.5 KB, so a call can carry about 1,300 windows
 before Lambda's 6 MB request limit.
 
-**Reply** with no detector configured, M5-1's, for the validation window of slot 561 at 11:11 (probabilities
-rounded here). Since M8-2 the deployed Lambda has a detector, so a direct call gets
-[`LIVE_DIAGNOSIS.md`](LIVE_DIAGNOSIS.md)'s reply instead: a window the detector clears comes back `"NORMAL"`
-with no probabilities.
+**Reply** with no detector configured, for the validation window of slot 561 at 11:11 (probabilities rounded here).
+The deployed Lambda has a detector, so a direct call gets [LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md)'s reply instead: a
+window the detector clears comes back `"NORMAL"` with no probabilities.
 
 ```json
 {"model": {"task": "incident_type", "estimator": "logistic_regression",
@@ -172,7 +191,9 @@ docker run --rm -p 9000:8080 -e ANOMALYPULSE_MODEL_DIR=/model -v <unpacked packa
 curl -s -XPOST http://localhost:9000/2015-03-31/functions/function/invocations -d @event.json
 ```
 
-## Cold starts (measured 2026-10-29)
+## Cold starts
+
+Measured 2026-10-29:
 
 | | Startup (`Init Duration`) | Call (`Duration`) | Billed |
 |---|---|---|---|
@@ -198,9 +219,10 @@ inference, but it fits every case seen on 2026-10-29:
 So expect one slow first start after any change to `ml/requirements-image.txt`. It is why the timeout is
 60 s rather than 30 s.
 
-## Cost per inference (the M9-4 hook)
+## Cost per inference
 
-Every call writes a `REPORT` line to the log group `/aws/lambda/anomalypulse-diagnosis` (kept 90 days) with
+Measured over the test set's 3,752 calls, a call costs $5.6 × 10⁻⁷, and between calls only storage is billed
+([COST_AND_PERFORMANCE.md](COST_AND_PERFORMANCE.md)). Every call writes a `REPORT` line to the log group `/aws/lambda/anomalypulse-diagnosis` (kept 90 days) with
 what it was billed. This Logs Insights query totals them for any time range:
 
 ```text

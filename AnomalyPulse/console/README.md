@@ -1,9 +1,10 @@
-# AnomalyPulse operations console (M7-1, M8-5)
+# AnomalyPulse operations console
 
 The SRE console from PROJECT_PLAN §14: service health, the active incident, Bedrock's diagnosis, and the
 model's prediction beside the injected ground truth. It renders only from the one JSON object the read API
-returns (`GET /dashboard`, Docs/DASHBOARD_CONTRACT.md, M7-2), which serves live data since M8-5. `mock/` holds
-snapshots of the API's replies for its six mock scenarios: the demo's offline fallback.
+returns (`GET /dashboard`, [Docs/DASHBOARD_CONTRACT.md](../../Docs/DASHBOARD_CONTRACT.md)), which serves live data.
+`mock/` holds snapshots of the API's replies for its six mock scenarios: the demo's offline fallback. Why it is
+built this way: [Decisions/CONSOLE.md](../../Decisions/CONSOLE.md).
 
 Static HTML, CSS and JavaScript modules: no framework, no build step, nothing to install. It lives apart from the
 read API's code (`AnomalyPulse/dashboard/`), because that whole folder is packaged into the API's Lambda.
@@ -17,8 +18,8 @@ npm start                      # = python3 -m http.server 4173 --bind 127.0.0.1
 
 Open <http://127.0.0.1:4173> or <http://localhost:4173>: the API's CORS allows only these two addresses, so a
 page on any other port or host can't read it. Opening `index.html` as a file doesn't work: the page loads
-modules and JSON over HTTP. For the demo, run it from the presenting laptop (agreed with Jake in #27); the
-traffic for a live run still comes from the runner host, never the laptop (Docs/DETECTION.md).
+modules and JSON over HTTP. For the demo it runs from the presenting laptop; the traffic for a live run still comes
+from the runner host, never the laptop ([Docs/DETECTION.md](../../Docs/DETECTION.md)).
 
 ## Test it
 
@@ -32,19 +33,20 @@ the console's reading of each scenario, and how failed requests are reported.
 ## Where it reads from
 
 By default it reads the read API, `https://ffc8nyi6jl.execute-api.us-east-2.amazonaws.com/dashboard` (also in
-SSM at `/anomalypulse/dashboard/url`), which serves live data (M8-5): the newest minute's health, the open incident
-with its diagnosis, and the injected ground truth of the run that caused it. There is no Scenario picker.
+SSM at `/anomalypulse/dashboard/url`), which serves live data: the newest minute's health, the open incident with
+its diagnosis, and the injected ground truth of the run that caused it. There is no Scenario picker.
 
 An incident stays on the console while its record is `OPEN`, and the incident store closes it only when later
 minutes arrive. If a run's traffic stops within about 4 minutes of its fault's end, the incident stays on screen
 while the system is idle, until the next run's first window closes it, within about 4 minutes of that run's
-traffic starting (Docs/INCIDENT_STORE.md, "When an incident closes"). Runs keep 5 minutes of traffic after a fault
-by default, and the demo starts its traffic at least 6 minutes before the healthy segment (M10), which covers it.
+traffic starting ([Docs/INCIDENT_STORE.md](../../Docs/INCIDENT_STORE.md), "When an incident closes"). Runs keep 5
+minutes of traffic after a fault by default, and the demo starts its traffic at least 6 minutes before the healthy
+segment ([Docs/DEMO_RUNBOOK.md](../../Docs/DEMO_RUNBOOK.md)), which covers it.
 
-| When | The API | In `js/config.js` |
+| Mode | The API | In `js/config.js` |
 |---|---|---|
-| M8-5 (now): live data | deployed with `DashboardSource=live` (the default) | `scenarios: false` (no picker, no `?scenario`) |
-| M7: the mock scenarios | deployed with `DashboardSource=mock` | `scenarios: true` |
+| Live data (as deployed) | deployed with `DashboardSource=live` (the default) | `scenarios: false` (no picker, no `?scenario`) |
+| The mock scenarios | deployed with `DashboardSource=mock` | `scenarios: true` |
 
 Without editing the file, add to the page's address:
 
@@ -120,7 +122,7 @@ minute the numbers describe and when the reply was made. Six sections, from top 
    simulator injected, side by side, with the injected faults and which are active this minute. This is the
    demo's ground-truth reveal (§15 part 3).
 6. **Event timeline:** every timestamp in the reply in order (faults starting and ending, the incident
-   starting, the model detecting it), with planned fault times marked. Useful for narrating a cascade (M10-5).
+   starting, the model detecting it), with planned fault times marked. Useful for narrating a cascade.
 
 With no incident, 3 to 6 show an empty state. Times show as `05:41:04 UTC`: every time in a reply is from the
 last few minutes.
