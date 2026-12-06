@@ -170,16 +170,16 @@ limits come from the console, not the speakers:
 | 0:00–2:30 | Rachel | Slides 1–4 | 2:30 | Healthy |
 | 2:30–3:30 | Rachel | The healthy console tour, every tab (the incident, AI diagnosis, ground-truth and timeline tabs show their empty states) | 1:00 | Healthy. The fault starts at 3:00, not on screen yet |
 | 3:30– | Jake | Slides 5–6 | | Product turns Degraded at about 4:45 |
-| | Melisa | Slides 7–8 | | The incident opens at about 6:50 |
+| | Melisa | Slides 7–8 | 2:30–3:00 | The incident opens at about 6:50 |
 | | Josh | Slides 9–10 | 2:00 | The diagnosis lands at about 7:15 to 7:40 |
 | | Linu | Slide 11: the live incident tour | | Incident open, diagnosis in. Start at 7:00 or later |
 | | | The cascade from the recording (optional) | | |
 | | | Slides 12–13 | | Product healthy again on the Overview from about 13:00 |
 | 15:00 | | The slot ends | | The incident stays open until about 16:50 |
 
-The tour can go anywhere in Rachel's part, as long as it ends by slot 4:30; the table puts it last. At the
-2026-12-05 rehearsal, without the tour, Linu started at 6:45, so Jake's and Melisa's parts took about 2:15
-together. With the tour, she would start at about 7:45.
+The tour can go anywhere in Rachel's part, as long as it ends by slot 4:30; the table puts it last. With the
+lengths so far, Linu starts at 8:00–8:30 plus Jake's part, and her tour, the cascade and slides 12–13 share the
+rest of the 15 minutes. If time runs short, the cascade is the part to drop.
 
 ### The recording take: both incidents
 
