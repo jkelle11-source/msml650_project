@@ -1,13 +1,13 @@
-# GenAI Quality Evaluation (M9-5)
+# GenAI quality evaluation
 
-**Status:** scored on the test set's stored diagnoses (2026-11-19); the runbook comparison scored blind by two
-raters (2026-11-22): runbooks go on for the demo. **Owner:** Josh · **Code:** `AnomalyPulse/genai/m9_5/` (`fetch.py`, `score.py`,
-`compare.py`, `sheet.py`, tests in `test_m9_5.py`) · **Results:** `AnomalyPulse/genai/m9_5/results/` ·
-**Reads:** [`DIAGNOSIS_CONTRACT.md`](DIAGNOSIS_CONTRACT.md), [`INCIDENT_STORE.md`](INCIDENT_STORE.md),
-[`INCIDENT_FEED.md`](INCIDENT_FEED.md), [`TEST_SET.md`](TEST_SET.md)
+**Code:** `AnomalyPulse/genai/m9_5/` (`fetch.py`, `score.py`, `compare.py`, `sheet.py`, tests in `test_m9_5.py`) ·
+**Results:** `AnomalyPulse/genai/m9_5/results/`
 
 Bedrock is scored where it can be wrong: whether what it says comes from the input it was given, whether it
-leaves out what moved, and whether its actions are right for this stack.
+leaves out what moved, and whether its actions are right for this stack. Scored on the test set's stored diagnoses
+(2026-11-19), with runbooks off as deployed then; the comparison with and without runbooks was scored blind by two
+raters (2026-11-22), and runbooks went on for the demo. The contract Bedrock answers to is
+[DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md).
 
 ## Why root-cause correctness isn't the headline
 
@@ -34,7 +34,7 @@ that tells you whether an engineer can trust the explanation, so it's the headli
   healthy runs are false alarms. 40 of the 296, those 8 included, were handed a type other than the run's
   label. Their evidence fidelity is 99.3%, because fidelity checks a claim against the input Bedrock got,
   whether or not the type in it was right; M9-2 scores the type.
-- **Matched by time instead (M9-6, 2026-11-25):** the store reads `experiment_id` from the experiment lock when an
+- **Matched by time instead:** the store reads `experiment_id` from the experiment lock when an
   incident opens, about 4 minutes after its first minute, so 4 of the 296 are filed under the next run. They are the
   detections of 2-minute faults in slots 733, 839 and 975 (839's is one of the 8 "false alarms" above), and slot
   751's false alarm. Matched by the run that holds the first minute, 288 fault runs and 8 healthy runs opened an
@@ -100,16 +100,18 @@ Why the input held only payment-service: payment's request rate is above its bas
 incident (about 0.94 → 2 rps), because the test set's endpoint mix doubles `POST /orders` (5% → 10%) and
 the baseline comes from the training mix. So payment counts as affected, and in these windows product-service
 didn't (yet). The window builder adds a type's own signals only for affected services that have them
-(`builder.TYPE_SIGNALS`), so Bedrock got none of throttling's. **Not fixed here:** the system is evaluated as
-it ran. Two things for others to weigh:
+(`builder.TYPE_SIGNALS`), so Bedrock got none of throttling's. The system is evaluated as it ran. Payment-service
+looks affected in most test windows from the mix shift alone, and the evidence Bedrock needed was the classified
+type's own signals for the service that has them.
 
-- **For M9-2 and M9-3:** payment-service looks affected in most test windows from the mix shift alone.
-- **For the builder:** sending the classified type's signals for the service that has them, affected or
-  not, would give Bedrock the evidence for (or against) the type it's handed.
+**Changed since, 2026-12-05:** for a database-throttling incident a service now also counts as affected when its
+table's consumed capacity or DynamoDB p95 has doubled, and the store asks Bedrock again once the type's own signals
+show ([DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md)). Both address this case on the live path; the scores here
+predate them.
 
 ### The retries and what the console showed
 
-The incident store retries a flagged diagnosis once per type with its findings (M8-3). Over the test set's
+The incident store retries a flagged diagnosis once per type with its findings. Over the test set's
 incidents: **82 retries, 55 kept** (their self-check came back clean), 0 errors. Of the 27 not kept, 26 still
 claimed throttling without a metric for it (the case above: a retry can't add evidence the input lacks) and
 2 still had a number off. No test diagnosis ended held back for causal wording or a bullet citing nothing.
@@ -126,7 +128,7 @@ the input and type Bedrock was given.
 **128 of the 296 diagnoses (43.2%) have an action that is wrong about this stack**, in one of two ways. Both
 counts are pattern matches, so they're approximate; `test_m9_5.py` holds the cases each leaves out.
 
-- **The capacity slip (M8-4), 82 diagnoses (27.7%), 68 of them traffic spikes** (68 of 77). An action that
+- **The capacity slip, 82 diagnoses (27.7%), 68 of them traffic spikes** (68 of 77). An action that
   checks or raises a table's capacity on the Carts or Orders table (both on-demand) or on a payment-service
   table (it has none) (`score.capacity_slips`), for example: "Check DynamoDB auto-scaling policies and
   provisioned capacity on the product-service, cart-service, and order-service tables". The input never says
@@ -141,23 +143,24 @@ counts are pattern matches, so they're approximate; `test_m9_5.py` holds the cas
 
 ### With and without runbooks, blind
 
-This decides whether `ANOMALYPULSE_RUNBOOKS` goes on for the demo (M6-2). **30 test incidents**, 6 of each
+This decided whether `ANOMALYPULSE_RUNBOOKS` went on for the demo. **30 test incidents**, 6 of each
 classified type (`compare.py`, seed 20261119):
 
-- **Without runbooks:** the stored diagnosis, what the live store kept, retry included. With the switch off
-  the request is byte-for-byte M6-1's, so this is exactly what runbooks-off produces.
+- **Without runbooks:** the stored diagnosis, what the live store kept, retry included. With the switch off the
+  request is byte-for-byte what it was before runbooks existed, so this is exactly what runbooks-off produces.
 - **With runbooks:** a new call on the same stored input, through the store's own retry rule, same model
   (Claude Sonnet 4.6) and effort. 38 calls for the 30 (8 retries), 2026-11-19, $1.44 from
   their recorded tokens at $3 in / $15 out per million.
 
 **Scored by people, blind** (`sheet.py`): each incident's two action lists as A and B in a shuffled order
-(seed 20261120; runbooks are A in 12 of 30), with the input's metrics and the stack facts M6-2's scorer had.
+(seed 20261120; runbooks are A in 12 of 30), with the input's metrics and the stack facts of the first, five-sample
+blind comparison.
 Each rater picks the better list (ties allowed) and scores each list 0/1 on Correct and Safe. Two raters,
 Josh and Jake, each on their own copy; both are informed non-specialists (no cloud-operations background),
 working from the sheet's stack facts. Jake's committed copy leaves out the sheet's instructions and stack
 facts, which Jake had in view while scoring. Scored 2026-11-22 (`results/blind/scores.json`).
 
-**Neither rater came to the runbooks cold.** Josh wrote them (M6-2) and Jake corrected them in that review, so
+**Neither rater came to the runbooks cold.** Josh wrote them and Jake corrected them in their review, so
 a rater could recognize their style even with the lists unlabeled and shuffled.
 
 | Of 30 incidents | Josh | Jake | Both agree |
@@ -181,10 +184,10 @@ a rater could recognize their style even with the lists unlabeled and shuffled.
   5 of them and none of the 7 whose only error is X-Ray; the sheet's stack facts never say X-Ray is off. The
   other 11 of Jake's 26 have neither error and weren't itemized. So the raters agree runbooks help, but applied
   "no false fact about this stack" differently.
-- **Decision:** `ANOMALYPULSE_RUNBOOKS` goes **on** for the demo. Both raters' preference and the automatic
-  stack-error count (15 → 2) point the same way. One caveat: one runbook-only fact reached a claim (1 of 211,
-  below). `infra/genai/template.yaml` sets the switch. The tables above still describe the runbooks-off
-  system the test set ran on; the evidence for runbooks on is this 30-incident sample.
+- **Result:** `ANOMALYPULSE_RUNBOOKS` went **on** for the demo ([Decisions/GENAI.md](../Decisions/GENAI.md)). Both
+  raters' preference and the automatic stack-error count (15 → 2) point the same way. One caveat: one runbook-only
+  fact reached a claim (1 of 211, below). `infra/genai/template.yaml` sets the switch. The tables above still
+  describe the runbooks-off system the test set ran on; the evidence for runbooks on is this 30-incident sample.
 - **Deployed and checked live, 2026-11-23.** `anomalypulse-genai` went out at 05:49 UTC with the switch on.
   One traffic spike from the runner (`exp-20261123T055215Z-c61d`, 57,495 requests, none dropped) opened
   `inc-20261123T055800Z`, and its record holds the `traffic_spike` runbook. The self-check flagged the first
@@ -207,8 +210,8 @@ a rater could recognize their style even with the lists unlabeled and shuffled.
 - **Stack errors mostly go away.** X-Ray drops from 8 lists to none. The two capacity slips left with runbooks
   are milder: "whether capacity limits are being approached" on the order-service table, and "review the
   cart-service DynamoDB table capacity mode".
-- **One runbook-only fact reached a claim.** M6-2 asked that a runbook-only fact in a summary, root cause or
-  evidence bullet count as unsupported. Reading all 211 with-runbooks claims found one: a throttling bullet
+- **One runbook-only fact reached a claim.** A runbook-only fact in a summary, root cause or evidence bullet counts
+  as unsupported. Reading all 211 with-runbooks claims found one: a throttling bullet
   saying "no requests have yet exhausted retries" (`inc-20261116T124800Z`), which the throttling runbook says
   and neither the input nor the prompt does. The rules can't see it, so it's listed in
   `score.RUNBOOK_ONLY_CLAIMS` and counted in the table (205 of 211 by the rules alone).
