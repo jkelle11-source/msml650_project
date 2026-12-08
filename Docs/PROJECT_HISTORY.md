@@ -21,7 +21,7 @@ The milestone files the issues were copied from are in the repository as of the 
 | M7 Dashboard | The dashboard read API and the SRE console | 2026-11-02 |
 | M8 Integration | The live loop: telemetry pipeline, live detection and classification, the incident store, the feed and the live console | 2026-11-11 |
 | M9 Evaluation | The test set, then detection, classification, baseline, cost, GenAI and latency results | 2026-11-26 |
-| M10 Final demo | The demo environment, its runbook and rehearsals, for the demo on 2026-12-07 | in progress |
+| M10 Final demo | The demo environment, its runbook and rehearsals, and the live demo on 2026-12-07 | 2026-12-08 |
 
 A milestone is done on the day its last ticket closed, except M4: dataset `v1`'s last training batch finished on
 2026-10-25, five days after its ticket closed.
@@ -76,8 +76,9 @@ built each ticket.
 | M10-3 (#41) | ML detection and ground-truth reveal segment | Melisa | 2026-12-06 | — | — |
 | M10-4 (#42) | Bedrock diagnosis segment, script and deck | Josh | 2026-12-06 | #124, #125 | [DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md) |
 | M10-5 (#43) | Dashboard polish and cascade narration | Linu | 2026-12-06 | — | — |
-| M10-6 (#44) | Dry runs and final rehearsal | Everyone | open | #126 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) |
+| M10-6 (#44) | Dry runs and final rehearsal | Everyone | 2026-12-08 | #126 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) |
 
 Pull requests that belong to no single ticket: #46 (stop tracking SAM build artifacts), #62 (Order stops retrying
 the Payment invoke), #69 and #71 (M3's wrap-up docs), #78 (the shared stack frozen while `v1` was generated), #88
-(M5's ticked boxes) and #100 (docs for the severity rubric and `affected_services`).
+(M5's ticked boxes), #100 (docs for the severity rubric and `affected_services`), and #127 and #128 (the documentation
+cleanups before and after the demo).
