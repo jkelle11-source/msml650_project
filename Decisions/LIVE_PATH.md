@@ -24,7 +24,7 @@ minute ends, and the full 106-column window, for the models, about 2¾ minutes a
 extractor's 2-minute settle. Holding the dashboard back for them would trip its `NO_DATA` rule, which fires at 3
 minutes. The cost is a live detection about 2¾ minutes after the first flagged window ends.
 **Later:** The test set measured the whole chain at a median of 249.5 s from fault to stored diagnosis, half of it the
-CloudWatch settle ([M9-6_REPORT.md](../Docs/M9-6_REPORT.md)).
+CloudWatch settle ([LATENCY_AND_FIGURES.md](../Docs/LATENCY_AND_FIGURES.md)).
 **Where:** M8-1 (#28), PR #90; [PIPELINE.md](../Docs/PIPELINE.md), "When a minute's window is ready".
 
 ## 2026-11-01 · `build_matrix` runs unchanged on the live path
@@ -114,7 +114,7 @@ beside the prediction, never inside it or Bedrock's input. No lock means a real 
 **Why:** Telemetry carries no experiment id, by design, and a wrong reference would be worse than none.
 **Later:** An incident opens about 4 minutes after its first minute starts, so 4 of the test set's incidents carry the
 next run's id; the evaluation matches incidents to runs by their first minute instead
-([M9-6_REPORT.md](../Docs/M9-6_REPORT.md)).
+([LATENCY_AND_FIGURES.md](../Docs/LATENCY_AND_FIGURES.md)).
 **Where:** M8-3 (#30), PR #98; [INCIDENT_STORE.md](../Docs/INCIDENT_STORE.md).
 
 ## 2026-11-08 · Each diagnosis keeps its input, and a flagged one is retried once per type

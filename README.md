@@ -33,16 +33,16 @@ validated on, with magnitudes interleaved with the training bands and a shifted 
 
 **What this supports:** generalization across held-out regions of the simulator's parameter space, with a weakness to
 workload shift. It says nothing about real production incidents. The full Evaluation Integrity Statement, with its
-evidence, is in [Docs/M9-3_REPORT.md](Docs/M9-3_REPORT.md).
+evidence, is in [Docs/BASELINE_AND_INTEGRITY.md](Docs/BASELINE_AND_INTEGRITY.md).
 
 ![The classifier's margin over the threshold rule, by fault type, with the false alarms it costs](Docs/images/m9-6/fig4_baseline_margins.png)
 
 ![Fault to stored diagnosis takes about four minutes, half of it CloudWatch's two-minute settle](Docs/images/m9-6/fig6_latency_breakdown.png)
 
-The detailed results: [detection and classification](Docs/M9-2_REPORT.md), [the threshold baseline and evaluation
-integrity](Docs/M9-3_REPORT.md), [GenAI quality](Docs/GENAI_EVALUATION.md), [cost and
-performance](Docs/COST_AND_PERFORMANCE.md), and [latency with the report figures](Docs/M9-6_REPORT.md). How the test
-set was scored, and why: [Decisions/EVALUATION.md](Decisions/EVALUATION.md).
+The detailed results: [detection and classification](Docs/TEST_SET_RESULTS.md), [the threshold baseline and evaluation
+integrity](Docs/BASELINE_AND_INTEGRITY.md), [GenAI quality](Docs/GENAI_EVALUATION.md), [cost and
+performance](Docs/COST_AND_PERFORMANCE.md), and [latency with the report figures](Docs/LATENCY_AND_FIGURES.md). How the
+test set was scored, and why: [Decisions/EVALUATION.md](Decisions/EVALUATION.md).
 
 ## How it works
 
@@ -107,8 +107,8 @@ and a guard fails the build if a ground-truth field reaches the features. Detail
 An Isolation Forest flags anomalous minutes, and a logistic regression names one of five incident types (it beat
 XGBoost on validation). Both are trained in SageMaker and served from a Lambda, with no SageMaker endpoint. A threshold
 rule, Model 0, is the floor they are measured against. Details: [DETECTION.md](Docs/DETECTION.md),
-[M5-3_REPORT.md](Docs/M5-3_REPORT.md) (the classifier on validation), [ML_INFERENCE.md](Docs/ML_INFERENCE.md). Why:
-[Decisions/ML.md](Decisions/ML.md).
+[CLASSIFICATION.md](Docs/CLASSIFICATION.md) (the classifier on validation), [ML_INFERENCE.md](Docs/ML_INFERENCE.md).
+Why: [Decisions/ML.md](Decisions/ML.md).
 
 ### Diagnosis with Bedrock
 

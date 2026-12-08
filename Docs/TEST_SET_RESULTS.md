@@ -4,8 +4,8 @@
 `AnomalyPulse/ml/m9_2_results/`
 
 Scored on the held-out test set (slots 701–1050, [TEST_SET.md](TEST_SET.md)), with the extreme slice (1051–1070)
-reported apart. The models are in [DETECTION.md](DETECTION.md) and [M5-3_REPORT.md](M5-3_REPORT.md); how the test set
-was scored, and why, is in [Decisions/EVALUATION.md](../Decisions/EVALUATION.md).
+reported apart. The models are in [DETECTION.md](DETECTION.md) and [CLASSIFICATION.md](CLASSIFICATION.md); how the test
+set was scored, and why, is in [Decisions/EVALUATION.md](../Decisions/EVALUATION.md).
 
 ## The short version
 
@@ -150,9 +150,9 @@ first run, the classifier is what kept the system from opening an incident.
 
 - **The band claim holds for three of the four fault types,** and dependency failure's drop is explained by the
   traffic mix, not its bands. The threshold-baseline report states the workload-shift weakness beside the band result
-  ([M9-3_REPORT.md](M9-3_REPORT.md)).
+  ([BASELINE_AND_INTEGRITY.md](BASELINE_AND_INTEGRITY.md)).
 - **The forest's recall and latency on this test set are not a success:** it flags every window. The figures don't
-  plot them as one ([M9-6_REPORT.md](M9-6_REPORT.md)).
+  plot them as one ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 - **Live, the forest's behaviour varies even in the default mix from the runner,** the conditions closest to training.
   Each of the demo's healthy checks records its flagged share ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md)).
 - **A real deployment must recalibrate the forest's cut-off when normal traffic changes.** Any new cut-off or retrained

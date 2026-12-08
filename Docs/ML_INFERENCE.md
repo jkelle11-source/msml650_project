@@ -6,7 +6,7 @@
 
 How a model is trained in SageMaker and reaches the Diagnosis Lambda, what a package must hold for the Lambda to load
 it, how to call the Lambda, and what each call costs. The models themselves are in [DETECTION.md](DETECTION.md) and
-[M5-3_REPORT.md](M5-3_REPORT.md); how the live path uses them is in [LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md); why
+[CLASSIFICATION.md](CLASSIFICATION.md); how the live path uses them is in [LIVE_DIAGNOSIS.md](LIVE_DIAGNOSIS.md); why
 training and inference are split this way is in [Decisions/ML.md](../Decisions/ML.md).
 
 ---

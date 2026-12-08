@@ -845,7 +845,7 @@ def render_markdown(report):
                      f"{u['healthy_flagged_share']:.1%} of healthy windows and {u['windows_flagged']} of the {u['windows']} test "
                      "windows. Its recall, detection latency, per-band, confounder and varied-duration rows are what flagging "
                      "everything produces, not evidence that it detects faults. Its cut-off was not retuned on test data; "
-                     "`Docs/M9-2_REPORT.md` explains the cause.")
+                     "`Docs/TEST_SET_RESULTS.md` explains the cause.")
         L.append("")
     L += ["## Scope and provenance", "",
           f"- **Split:** test = slots {prov['split']['test_slots'][0]}–{prov['split']['test_slots'][1]} "
@@ -1016,7 +1016,7 @@ def render_markdown(report):
           "- Bands are the simulator's held-out *parameter regions*. The claim is generalization across them, not to production incidents (`Docs/EVALUATION_INTEGRITY.md`).",
           "- DB throttling's bands are separated by throttle counts, not latency (the retry ladder sets Product's p95), so read its per-band rows with that in mind.",
           "- The Isolation Forest's cut-off is the package's, set on validation; nothing was fitted or tuned on the test set.",
-          "- Why the forest and the dependency-failure results look as they do is diagnosed separately, after scoring (`Docs/M9-2_REPORT.md`).",
+          "- Why the forest and the dependency-failure results look as they do is diagnosed separately, after scoring (`Docs/TEST_SET_RESULTS.md`).",
           "- The threshold baseline sits beside these numbers in M9-3."]
     return "\n".join(L) + "\n"
 

@@ -37,7 +37,7 @@
 - Cost guardrails (capacity caps, teardown, budget alarms) for live injection.
 - A step-by-step live-injection runbook + a rollback/reset path between takes.
 - All demo traffic sent from the runner host, never a presenter's laptop, with `infra/runner/drive.sh`: with laptop traffic the Isolation Forest flagged about half of the healthy minutes, with the runner's 2.3% on 2026-11-07 ([`Docs/DETECTION.md`](../Docs/DETECTION.md), "Where live traffic comes from"). The runner stays until after M10 ([`Docs/DATASET.md`](../Docs/DATASET.md), "The runner host").
-- All demo traffic in the simulator's default endpoint mix: **never pass `--mix`**. In M9-2's shifted mix the Isolation Forest flagged every healthy window ([`Docs/M9-2_REPORT.md`](../Docs/M9-2_REPORT.md)). The default mix from the runner is the closest match to training, but it doesn't guarantee the forest behaves: two healthy checks on the same day (M10-6) had it flagging 10 of 16 healthy minutes, then 0 of 16. The model stays as M9 evaluated it.
+- All demo traffic in the simulator's default endpoint mix: **never pass `--mix`**. In M9-2's shifted mix the Isolation Forest flagged every healthy window ([`Docs/TEST_SET_RESULTS.md`](../Docs/TEST_SET_RESULTS.md)). The default mix from the runner is the closest match to training, but it doesn't guarantee the forest behaves: two healthy checks on the same day (M10-6) had it flagging 10 of 16 healthy minutes, then 0 of 16. The model stays as M9 evaluated it.
 - Takes timed for the live path: start the traffic at least 6 minutes before the healthy segment, and allow about 6 minutes after an injected fault ends before calling the system healthy again. Until then the detector still flags minutes whose look-back holds the fault or the idle time before the traffic ([`Docs/PIPELINE.md`](../Docs/PIPELINE.md), "On the minutes only the live path scores").
 - After a fresh deploy of the pipeline stack, check that the window builder's runs start between about :20 and :50 of each minute, since a new schedule rule picks a new second. Later, the console shows `NO_DATA` for a moment every minute; earlier, its newest minute misses its last requests ([`Docs/PIPELINE.md`](../Docs/PIPELINE.md), "When a minute's window is ready", which has the check and the fix).
 
@@ -102,9 +102,9 @@
 - Live Bedrock diagnosis for the injected incident (summary, root cause, evidence, actions), rendered on the console.
 - Demo script/narrative tying the segments together.
 - Slide deck: concept, architecture, "SageMaker tells us what / Bedrock tells us why" (§20), key eval results from M9.
-- The deck states M9-2's limit plainly: detection depends on a known traffic baseline and must be recalibrated when normal traffic changes ([`Docs/M9-2_REPORT.md`](../Docs/M9-2_REPORT.md)).
-- The deck quotes the finalized Evaluation Integrity Statement, not M4-3's draft, and shows the classifier's margin over the threshold baseline with the false alarms beside it ([`Docs/M9-3_REPORT.md`](../Docs/M9-3_REPORT.md)).
-- The deck's evaluation figures are M9-6's, in `Docs/images/m9-6/` (PNG and SVG, redrawn by `AnomalyPulse/report/make_figures.py`). Figure 4 is the margin over the baseline with its false alarms, and figure 6 the latency headline: about four minutes from fault to stored diagnosis, half of it CloudWatch's 2-minute settle ([`Docs/M9-6_REPORT.md`](../Docs/M9-6_REPORT.md)).
+- The deck states M9-2's limit plainly: detection depends on a known traffic baseline and must be recalibrated when normal traffic changes ([`Docs/TEST_SET_RESULTS.md`](../Docs/TEST_SET_RESULTS.md)).
+- The deck quotes the finalized Evaluation Integrity Statement, not M4-3's draft, and shows the classifier's margin over the threshold baseline with the false alarms beside it ([`Docs/BASELINE_AND_INTEGRITY.md`](../Docs/BASELINE_AND_INTEGRITY.md)).
+- The deck's evaluation figures are M9-6's, in `Docs/images/m9-6/` (PNG and SVG, redrawn by `AnomalyPulse/report/make_figures.py`). Figure 4 is the margin over the baseline with its false alarms, and figure 6 the latency headline: about four minutes from fault to stored diagnosis, half of it CloudWatch's 2-minute settle ([`Docs/LATENCY_AND_FIGURES.md`](../Docs/LATENCY_AND_FIGURES.md)).
 
 **Definition of Done**
 - [ ] Live diagnosis renders with evidence tracing to metrics and observed-sequence wording.

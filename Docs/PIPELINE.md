@@ -89,7 +89,7 @@ the metrics extractor writes its snapshot, which waits 2 minutes for CloudWatch 
 rule, which fires when the latest window is more than 3 minutes old. So a live detection comes about 2¾ minutes
 after the end of the first flagged window, plus the Diagnosis Lambda's own time: later than the offline detection
 latency in [DETECTION.md](DETECTION.md), which stops the clock at that window's end
-([M9-6_REPORT.md](M9-6_REPORT.md) splits the whole wait into its steps).
+([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md) splits the whole wait into its steps).
 
 **Health stays inside the dashboard's 3 minutes.** Just before a run, the newest health is about 2¾ minutes old,
 and the run writes the next one within 1 s when idle and 3.3 s at 10× traffic (measured: the health item was at

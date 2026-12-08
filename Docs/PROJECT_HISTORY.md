@@ -55,7 +55,7 @@ built each ticket.
 | M4-5 (#20) | Feature matrix and Feature/Label Boundary guard | Rachel | 2026-10-19 | #76 | [FEATURE_MATRIX.md](FEATURE_MATRIX.md) |
 | M5-1 (#21) | SageMaker training and tuning; the Diagnosis Lambda | Jake | 2026-10-29 | #79, #80, #81 | [ML_INFERENCE.md](ML_INFERENCE.md) |
 | M5-2 (#22) | Isolation Forest and supervised binary detector | Melisa | 2026-10-31 | #83 | [DETECTION.md](DETECTION.md) |
-| M5-3 (#23) | Incident classifier and Model 0 threshold baseline | Rachel | 2026-11-01 | #82 | [M5-3_REPORT.md](M5-3_REPORT.md) |
+| M5-3 (#23) | Incident classifier and Model 0 threshold baseline | Rachel | 2026-11-01 | #82 | [CLASSIFICATION.md](CLASSIFICATION.md) |
 | M6-1 (#24) | Bedrock diagnosis pipeline | Josh | 2026-11-02 | #86, #87, #92, #99 | [DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md) |
 | M6-2 (#25) | Runbooks for recommended actions (stretch) | Josh | 2026-11-06 | #89, #113 | [DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md) |
 | M7-1 (#26) | SRE console | Linu | 2026-11-02 | #85 | [console/README.md](../AnomalyPulse/console/README.md) |
@@ -66,11 +66,11 @@ built each ticket.
 | M8-4 (#31) | Bedrock output to the incident feed | Josh | 2026-11-09 | #103 | [INCIDENT_FEED.md](INCIDENT_FEED.md) |
 | M8-5 (#32) | Dashboard live wiring | Linu | 2026-11-11 | #104 | [DASHBOARD_CONTRACT.md](DASHBOARD_CONTRACT.md) |
 | M9-1 (#33) | Generate the test set and stress slice | Josh | 2026-11-16 | #107, #108 | [TEST_SET.md](TEST_SET.md) |
-| M9-2 (#34) | Detection and classification metrics | Melisa | 2026-11-23 | #111, #114 | [M9-2_REPORT.md](M9-2_REPORT.md) |
-| M9-3 (#35) | Threshold-baseline comparison and evaluation-integrity report | Rachel | 2026-11-24 | #116 | [M9-3_REPORT.md](M9-3_REPORT.md) |
+| M9-2 (#34) | Detection and classification metrics | Melisa | 2026-11-23 | #111, #114 | [TEST_SET_RESULTS.md](TEST_SET_RESULTS.md) |
+| M9-3 (#35) | Threshold-baseline comparison and evaluation-integrity report | Rachel | 2026-11-24 | #116 | [BASELINE_AND_INTEGRITY.md](BASELINE_AND_INTEGRITY.md) |
 | M9-4 (#36) | Cloud cost and operational performance | Jake | 2026-11-24 | #105, #106, #117 | [COST_AND_PERFORMANCE.md](COST_AND_PERFORMANCE.md) |
 | M9-5 (#37) | GenAI quality evaluation | Josh | 2026-11-23 | #112, #113, #115 | [GENAI_EVALUATION.md](GENAI_EVALUATION.md) |
-| M9-6 (#38) | Latency measurement and report figures | Linu | 2026-11-26 | #118, #119 | [M9-6_REPORT.md](M9-6_REPORT.md) |
+| M9-6 (#38) | Latency measurement and report figures | Linu | 2026-11-26 | #118, #119 | [LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md) |
 | M10-1 (#39) | Demo environment, deploy, live-injection runbook | Jake | 2026-12-02 | #120, #121, #122 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) |
 | M10-2 (#40) | Live incident-injection choreography | Rachel | 2026-12-06 | #123 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) |
 | M10-3 (#41) | ML detection and ground-truth reveal segment | Melisa | 2026-12-06 | — | — |

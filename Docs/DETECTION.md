@@ -124,9 +124,9 @@ The test set is scored the same way: `fpr` against the labels with `fpr_healthy`
 and detection timed from labeled incident windows only, so a DB-throttling onset minute is never scored. The forest's
 cut-off is this package's `threshold`, set on validation and never changed. **It didn't survive the test set's shifted
 endpoint mix:** the forest flagged all 2,280 test windows, while the default-mix stress runs from the same days had 0
-of 20 healthy windows flagged ([M9-2_REPORT.md](M9-2_REPORT.md)). Live, a window counts only when the classifier also
-names a fault, so the deployed rule still caught 99.9% of the test set's fault windows, with false alarms on 2.4% of
-its healthy ones.
+of 20 healthy windows flagged ([TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)). Live, a window counts only when the
+classifier also names a fault, so the deployed rule still caught 99.9% of the test set's fault windows, with false
+alarms on 2.4% of its healthy ones.
 
 ## On the live path
 

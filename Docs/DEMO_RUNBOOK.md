@@ -18,7 +18,7 @@ console.
 | Rule | Why |
 |---|---|
 | **All traffic from the runner, through `drive.sh`.** Never run the simulator on a laptop. | With laptop traffic the detector flagged about half of the healthy minutes ([`DETECTION.md`](DETECTION.md), "Where live traffic comes from"). |
-| **Never pass `--mix`.** | In another endpoint mix the detector flagged every healthy minute ([`M9-2_REPORT.md`](M9-2_REPORT.md)). |
+| **Never pass `--mix`.** | In another endpoint mix the detector flagged every healthy minute ([`TEST_SET_RESULTS.md`](TEST_SET_RESULTS.md)). |
 | **Never press Ctrl-C in a run's tmux session.** Stop a run with `bash drive.sh abort <session>`. | Ctrl-C leaves the experiment lock held, and the next run is refused ("Stopping a take early"). |
 | **One run at a time.** | The experiment lock refuses a second run while one is going. |
 | **Traffic at least 6 minutes before the healthy segment, and about 6 minutes after a fault before calling the system healthy.** | The detector looks back over earlier minutes, so for a few minutes it still sees the idle time or the fault ([`PIPELINE.md`](PIPELINE.md), "On the minutes only the live path scores"). The console doesn't show the detector's flags, and no warm-up minute opened an incident in any rehearsal run (2026-11-26 to 12-05), so the healthy console tour can come sooner (§3). |

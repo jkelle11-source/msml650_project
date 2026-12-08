@@ -2,7 +2,7 @@
 
 ## Read this first
 
-- **`iforest` cannot tell healthy windows from faulty ones on this test set.** It flags 100.0% of healthy windows and 2280 of the 2280 test windows. Its recall, detection latency, per-band, confounder and varied-duration rows are what flagging everything produces, not evidence that it detects faults. Its cut-off was not retuned on test data; `Docs/M9-2_REPORT.md` explains the cause.
+- **`iforest` cannot tell healthy windows from faulty ones on this test set.** It flags 100.0% of healthy windows and 2280 of the 2280 test windows. Its recall, detection latency, per-band, confounder and varied-duration rows are what flagging everything produces, not evidence that it detects faults. Its cut-off was not retuned on test data; `Docs/TEST_SET_RESULTS.md` explains the cause.
 
 ## Scope and provenance
 
@@ -239,5 +239,5 @@ Predicted classes: CASCADING_FAILURE 76, LAMBDA_DEGRADATION 31, TRAFFIC_SPIKE 24
 - Bands are the simulator's held-out *parameter regions*. The claim is generalization across them, not to production incidents (`Docs/EVALUATION_INTEGRITY.md`).
 - DB throttling's bands are separated by throttle counts, not latency (the retry ladder sets Product's p95), so read its per-band rows with that in mind.
 - The Isolation Forest's cut-off is the package's, set on validation; nothing was fitted or tuned on the test set.
-- Why the forest and the dependency-failure results look as they do is diagnosed separately, after scoring (`Docs/M9-2_REPORT.md`).
+- Why the forest and the dependency-failure results look as they do is diagnosed separately, after scoring (`Docs/TEST_SET_RESULTS.md`).
 - The threshold baseline sits beside these numbers in M9-3.

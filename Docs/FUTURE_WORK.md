@@ -1,9 +1,9 @@
 # Future work
 
 The test set measured how long the live path takes from the start of a fault to its stored diagnosis: a median of
-249.5 s ([M9-6_REPORT.md](M9-6_REPORT.md)). Most of this page is where that time goes, what could shorten it, and in
-what order to try; the last section lists the other limits the evaluation found. None of it has been built or tested
-yet. Figures marked as estimates are arithmetic on the measurements, not measurements.
+249.5 s ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)). Most of this page is where that time goes, what could
+shorten it, and in what order to try; the last section lists the other limits the evaluation found. None of it has been
+built or tested yet. Figures marked as estimates are arithmetic on the measurements, not measurements.
 
 ## Where the time goes
 
@@ -111,8 +111,8 @@ After option 3, though, the window becomes the largest step left, and 15-s windo
    CloudWatch columns from `v1`'s existing feature matrix and train the same models on the rest. Score them on the
    test set with the same evaluation (`AnomalyPulse/ml/m9_2_metrics.py`). Compare per-class recall (Database
    throttling first), macro-F1 and healthy-window false alarms with the test-set numbers and their intervals
-   ([M9-2_REPORT.md](M9-2_REPORT.md)). It costs a few short SageMaker jobs, and within about a day it shows whether
-   options 3 and 4 are worth building.
+   ([TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)). It costs a few short SageMaker jobs, and within about a day it shows
+   whether options 3 and 4 are worth building.
 2. **If accuracy holds: add a record-only fast path to the live system.** Build a record-only window in the window
    builder's existing run (it already writes health from the same records), classify it, and let the incident
    store open on it. Keep the full window as a check. Then measure on live runs with `report/latency.py` and the same
@@ -133,10 +133,10 @@ The evaluation found three limits that these options don't touch:
 
 - **The detector's cut-off depends on the traffic it was set on.** The test set's shifted endpoint mix made the
   Isolation Forest flag every window. A real deployment would recalibrate it whenever normal traffic changes, with
-  fresh data and a new held-out set, since this test set has now been seen ([M9-2_REPORT.md](M9-2_REPORT.md)).
+  fresh data and a new held-out set, since this test set has now been seen ([TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)).
 - **Dependency failures read as cascades under the shifted mix.** Dependency-failure recall fell to 0.54 on the test
   set, most misses called `CASCADING_FAILURE`, because the mix changes Order's median latency
-  ([M9-2_REPORT.md](M9-2_REPORT.md)). Training on more than one endpoint mix is the obvious next experiment.
+  ([TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)). Training on more than one endpoint mix is the obvious next experiment.
 - **Bedrock makes no ordering claim.** The incident store doesn't send `observed_sequence`, so a diagnosis can't
   narrate the order symptoms appeared in, as the plan's demo describes (plan §15). Today the console's timeline shows
   when each injected fault started and when the incident was detected ([INCIDENT_STORE.md](INCIDENT_STORE.md), "Known
