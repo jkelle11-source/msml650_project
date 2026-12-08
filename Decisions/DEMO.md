@@ -23,7 +23,8 @@ the detector and the classifier together. The detector's cut-off stays as evalua
 flagged share ([ML.md](ML.md), 2026-11-23).
 **Later:** Ten checks, from 2026-11-23 to demo day, all passed. Three flagged more than 10% of their minutes: 62.5%,
 12.5% and 19%.
-**Where:** M10-6 (#44), PR #114; [DEMO_RUNBOOK.md](../Docs/DEMO_RUNBOOK.md), "The healthy check".
+**Where:** M10-6 (#44), PR #111, and PR #114 for the flagged share; [DEMO_RUNBOOK.md](../Docs/DEMO_RUNBOOK.md),
+"The healthy check".
 
 ## 2026-11-23 · Demo traffic in the default mix only
 
@@ -31,7 +32,7 @@ flagged share ([ML.md](ML.md), 2026-11-23).
 **Why:** In the test set's shifted mix the detector flagged every healthy window, and the default mix from the runner
 is the closest match to training. Traffic from the runner rather than a laptop was decided earlier ([ML.md](ML.md),
 2026-11-07).
-**Where:** M10-1 (#39), PR #114; [TEST_SET_RESULTS.md](../Docs/TEST_SET_RESULTS.md).
+**Where:** M10-1 (#39), PR #111; [TEST_SET_RESULTS.md](../Docs/TEST_SET_RESULTS.md).
 
 ## 2026-11-25 · The healthy baseline is measured, not tuned to the plan
 
