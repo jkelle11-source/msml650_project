@@ -134,6 +134,9 @@ Why: [Decisions/CONSOLE.md](Decisions/CONSOLE.md).
 
 ## Running it
 
+- **The deployment no longer exists:** every stack and its data were deleted on 2026-12-08, the day after the demo,
+  so the dashboard URL and the shop's API no longer answer. What was deleted, and in what order:
+  [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md), "Teardown after the course".
 - **AWS access, deploying the eight stacks, and every test suite:** [Docs/OPERATIONS.md](Docs/OPERATIONS.md).
 - **An experiment:** [Docs/SIMULATOR_INTERFACE.md](Docs/SIMULATOR_INTERFACE.md), sent from the runner host
   ([Docs/DATASET.md](Docs/DATASET.md), "The runner host").

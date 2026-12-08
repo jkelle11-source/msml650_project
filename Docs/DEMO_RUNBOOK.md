@@ -4,7 +4,8 @@ How to drive the live demo from a presenter's laptop: the checks before it, the 
 incident, what the console shows minute by minute, how to stop or repeat a take, and what to do when something goes
 wrong. Written so a presenter who didn't build the system can drive it with the `dev` profile. Every command and time
 below was run and measured on the deployed stack, last on demo day, 2026-12-07, when the take ran live as planned
-("Evidence"). Why the demo has this shape: [Decisions/DEMO.md](../Decisions/DEMO.md).
+("Evidence"). The deployment was deleted the next day (§7). Why the demo has this shape:
+[Decisions/DEMO.md](../Decisions/DEMO.md).
 
 The live part is one injected incident, **database throttling** ([the plan](PROJECT_PLAN.md), §15 Part 2), with an
 8-minute fault. A **cascading failure** (§15 Part 4) opens about 28 minutes after its take starts, so it is shown from
@@ -296,19 +297,28 @@ What things cost (measured: [`COST_AND_PERFORMANCE.md`](COST_AND_PERFORMANCE.md)
 
 ## 7. Teardown after the course (Jake, `admin`)
 
-The idle cost runs until this is done.
+**Done on 2026-12-08**, the day after the demo: nothing of AnomalyPulse is left in the account. Its data was copied
+out first and checked against AWS (26 GB, kept outside the repository): the telemetry bucket, every table, the model
+bucket, ten log groups, the Diagnosis image, the SSM parameters and each stack's template. The steps, in the order
+that worked:
 
-1. The runner: `aws cloudformation delete-stack --stack-name anomalypulse-runner --profile admin`, then the same
-   for `anomalypulse-runner-idle-stop`.
-2. The application stacks, newest first: `anomalypulse-dashboard`, `anomalypulse-incidents`,
-   `anomalypulse-pipeline`, `anomalypulse-genai`, `anomalypulse-ml`, `anomalypulse-shared`. Empty the telemetry
-   bucket before deleting `anomalypulse-shared`, or the delete fails. It holds the datasets and every manifest:
-   copy what you want to keep first.
-3. Kept when their stacks are deleted, so delete them by hand: the Incidents table (from `pipeline`), the ML model
-   bucket (versioned: delete every version) and the training-image ECR repository (both from `ml`).
-4. SAM's own artifacts: the `aws-sam-cli-managed-default` stack's bucket, and the companion stack holding the
-   Diagnosis image's repository (`resolve_image_repos`).
-5. The `anomalypulse-daily` budget. Keep the monthly one until the last bill arrives.
+1. The runner: `anomalypulse-runner`, then `anomalypulse-runner-idle-stop`.
+2. The application stacks: `anomalypulse-dashboard`, `anomalypulse-incidents`, `anomalypulse-genai`,
+   `anomalypulse-ml`, then `anomalypulse-pipeline`. `ml` goes before `pipeline`: its rule
+   `anomalypulse-window-ready-to-diagnosis` sits on the pipeline's event bus (the template names the bus instead of
+   importing it, so CloudFormation doesn't know), and EventBridge won't delete a bus that still has rules.
+3. `anomalypulse-shared`: disable the metrics extractor's every-minute rule first (it writes four snapshots a minute
+   to the telemetry bucket), empty the bucket (1.75 million objects: delete 1,000 per DeleteObjects call, since
+   `aws s3 rm` sends one request per object), then delete the stack.
+4. Kept when their stacks are deleted, so deleted by hand: the Incidents table (from `pipeline`), the ML model
+   bucket (versioned: every version) and the training-image ECR repository (both from `ml`), and the telemetry
+   layer's versions (from `shared`: SAM keeps a layer's versions by default).
+5. SAM's own: the companion stack holding the Diagnosis image's repository (`resolve_image_repos`; delete its
+   images first), and the `aws-sam-cli-managed-default` stack (empty its versioned bucket first).
+6. What no stack owned: the model pointers (`/anomalypulse/ml/models/*` in SSM), the log groups of the shipper,
+   the metrics extractor, `stub-501` and SageMaker's training jobs, and the CloudFormation console's
+   `cf-templates-*` bucket.
+7. The `anomalypulse-daily` budget. The monthly one stays until the last bill arrives.
 
 ## Evidence
 

@@ -17,7 +17,9 @@ GET https://ffc8nyi6jl.execute-api.us-east-2.amazonaws.com/dashboard
 ```
 
 The URL is the `anomalypulse-dashboard` stack's `DashboardUrl` output, also published in SSM at
-`/anomalypulse/dashboard/url`. It stays the same across deploys of the stack.
+`/anomalypulse/dashboard/url`. It stays the same across deploys of the stack. The stack was deleted on 2026-12-08
+([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Teardown after the course"), so this URL no longer answers; a new stack gets a
+new one.
 
 - **200** with the object below, `Content-Type: application/json`.
 - **503** with `{"error": "<what failed>"}` when the API can't read its source. The console keeps showing the

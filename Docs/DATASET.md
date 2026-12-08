@@ -231,7 +231,7 @@ experiment lock refuses a second run.
 | Stop a run early | `bash drive.sh abort <session>` from the laptop. Never Ctrl-C in the run's tmux session: it stops the log's `tee` too, and the simulator's wind-down then fails before it releases the experiment lock (`drive.sh`, "Why `abort`") |
 | Stop between sessions | `aws ec2 stop-instances --instance-ids <id> --profile dev` (`start-instances` to resume; the instance id stays, so the dataset's pin holds). The idle stop, below, also stops it after an hour without traffic |
 | Idle stop (once) | `aws cloudformation deploy --stack-name anomalypulse-runner-idle-stop --template-file AnomalyPulse/infra/runner/idle-stop.yaml --profile admin` |
-| After the course | The teardown deletes both runner stacks first ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Teardown after the course") |
+| After the course | Both runner stacks were deleted first in the teardown, on 2026-12-08 ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Teardown after the course") |
 
 Run every batch from a commit, not from files you are editing: setup.sh checks out a commit detached, and
 each batch records it.

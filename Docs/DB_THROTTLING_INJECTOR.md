@@ -163,8 +163,8 @@ and latency").
   fault-config row, no items written), so there is nothing to restore after a run. If the simulator crashes, the
   threads die with the process and the load simply stops. The framework also calls `stop()` on any failure or
   interruption.
-- **After the course:** the injector's only lasting cost is the provisioned Products table. It goes with the shared
-  stack, `SimulatorRole`'s `simulator-db-throttling` policy included
+- **After the course:** the injector's only lasting cost was the provisioned Products table. It went with the shared
+  stack on 2026-12-08, `SimulatorRole`'s `simulator-db-throttling` policy included
   ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Teardown after the course").
 
 ## Permissions
