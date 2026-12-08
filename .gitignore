@@ -222,3 +222,10 @@ __marimo__/
 
 .DS_Store
 .venv/
+
+# Local copies of the AWS data, saved before the teardown. Anchored to the root: core.ignorecase
+# would make a bare Data/ match the tracked data/ folders too.
+/Data/
+
+# Claude Code settings, per person
+.claude/

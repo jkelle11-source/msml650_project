@@ -14,6 +14,7 @@ area of the system, each a log kept oldest first.
 | [LIVE_PATH.md](LIVE_PATH.md) | The live pipeline, the Diagnosis Lambda's rule, the incident store and the feed |
 | [CONSOLE.md](CONSOLE.md) | The dashboard read API and the SRE console |
 | [EVALUATION.md](EVALUATION.md) | How the test set was scored and reported |
+| [DEMO.md](DEMO.md) | The live demo: its environment, its guardrails, the take and the slot |
 
 ## Entry format
 

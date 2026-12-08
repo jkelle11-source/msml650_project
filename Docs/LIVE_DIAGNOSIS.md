@@ -6,8 +6,8 @@
 
 How each live window goes through the Isolation Forest, then the classifier, inside the Diagnosis Lambda, what comes
 back, and the rule that groups diagnosed minutes into incidents. The windows come from the pipeline
-([PIPELINE.md](PIPELINE.md)), the models from [DETECTION.md](DETECTION.md) and [M5-3_REPORT.md](M5-3_REPORT.md), the
-loader from [ML_INFERENCE.md](ML_INFERENCE.md); the incident store acts on the replies
+([PIPELINE.md](PIPELINE.md)), the models from [DETECTION.md](DETECTION.md) and [CLASSIFICATION.md](CLASSIFICATION.md),
+the loader from [ML_INFERENCE.md](ML_INFERENCE.md); the incident store acts on the replies
 ([INCIDENT_STORE.md](INCIDENT_STORE.md)). Why the rules are what they are: [Decisions/LIVE_PATH.md](../Decisions/LIVE_PATH.md).
 
 ---
@@ -117,7 +117,7 @@ namespace `AnomalyPulse/Diagnosis` (dimension `Function`), with no API call and 
 
 **End-to-end detection latency,** from the fault's start to its first incident minute, needs the fault's start. That
 is ground truth (Tier-2), so the Lambda never sees it; the evaluation joins it offline
-([M9-6_REPORT.md](M9-6_REPORT.md)).
+([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 
 Logs Insights on `/aws/lambda/anomalypulse-diagnosis`:
 
@@ -151,7 +151,7 @@ reply's predictions, in `window_start` order, with the state it stored:
 - **Repeats and stragglers** (EventBridge keeps no order) are ignored: a window not newer than the last one applied
   changes nothing.
 - `changes` lists `opened`, `type_changed` and `closed`. The incident store calls Bedrock on the first two
-  ([DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md), "Decided in M8-3").
+  ([DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md), "The baseline, the metrics and when to call").
 
 **On validation.** `v1`'s 140 validation runs (slots 561–700) were rebuilt as the live stream, as
 [PIPELINE.md](PIPELINE.md) measured them ("How it was measured"), in the order they ran. Their 1,400 complete windows
@@ -240,4 +240,4 @@ fault's type).
   was found ([DETECTION.md](DETECTION.md)). The cascade changed type 3 times on the way, so the incident store caps its
   Bedrock calls.
 - Every run since (the incident store's and console's live checks, the test set's 371 runs, the demo's takes) has gone
-  through this path ([INCIDENT_STORE.md](INCIDENT_STORE.md), [M9-6_REPORT.md](M9-6_REPORT.md)).
+  through this path ([INCIDENT_STORE.md](INCIDENT_STORE.md), [LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).

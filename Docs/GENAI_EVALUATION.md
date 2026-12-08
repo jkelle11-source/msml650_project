@@ -39,7 +39,7 @@ that tells you whether an engineer can trust the explanation, so it's the headli
   detections of 2-minute faults in slots 733, 839 and 975 (839's is one of the 8 "false alarms" above), and slot
   751's false alarm. Matched by the run that holds the first minute, 288 fault runs and 8 healthy runs opened an
   incident, and the previous run's incident, still open, covered the other 2 fault runs
-  ([`M9-6_REPORT.md`](M9-6_REPORT.md)). The scores here are not redone.
+  ([`LATENCY_AND_FIGURES.md`](LATENCY_AND_FIGURES.md)). The scores here are not redone.
 - **Runbooks were off** for all of them (`ANOMALYPULSE_RUNBOOKS=off`), as deployed at the time.
 - **One set of rules:** each diagnosis is checked again with today's self-check against its stored input,
   as the feed check does (`incidents/feed.py`).

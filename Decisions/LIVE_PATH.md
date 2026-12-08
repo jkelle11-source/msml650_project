@@ -24,7 +24,7 @@ minute ends, and the full 106-column window, for the models, about 2¾ minutes a
 extractor's 2-minute settle. Holding the dashboard back for them would trip its `NO_DATA` rule, which fires at 3
 minutes. The cost is a live detection about 2¾ minutes after the first flagged window ends.
 **Later:** The test set measured the whole chain at a median of 249.5 s from fault to stored diagnosis, half of it the
-CloudWatch settle ([M9-6_REPORT.md](../Docs/M9-6_REPORT.md)).
+CloudWatch settle ([LATENCY_AND_FIGURES.md](../Docs/LATENCY_AND_FIGURES.md)).
 **Where:** M8-1 (#28), PR #90; [PIPELINE.md](../Docs/PIPELINE.md), "When a minute's window is ready".
 
 ## 2026-11-01 · `build_matrix` runs unchanged on the live path
@@ -95,7 +95,8 @@ the incident's current type.
 clean baseline even when the classifier calls it NORMAL. A cap should drop context before it drops evidence. Five
 calls cover the opening, the type changes (a cascade changed type 3 times on the first live run of every injector) and
 a retry after a failed call, without letting one incident run up Bedrock's bill.
-**Where:** M8-3 (#30), PR #98; [DIAGNOSIS_CONTRACT.md](../Docs/DIAGNOSIS_CONTRACT.md), "Decided in M8-3".
+**Where:** M8-3 (#30), PR #98;
+[DIAGNOSIS_CONTRACT.md](../Docs/DIAGNOSIS_CONTRACT.md), "The baseline, the metrics and when to call".
 
 ## 2026-11-08 · `affected_services` only grows while an incident is open
 
@@ -114,7 +115,7 @@ beside the prediction, never inside it or Bedrock's input. No lock means a real 
 **Why:** Telemetry carries no experiment id, by design, and a wrong reference would be worse than none.
 **Later:** An incident opens about 4 minutes after its first minute starts, so 4 of the test set's incidents carry the
 next run's id; the evaluation matches incidents to runs by their first minute instead
-([M9-6_REPORT.md](../Docs/M9-6_REPORT.md)).
+([LATENCY_AND_FIGURES.md](../Docs/LATENCY_AND_FIGURES.md)).
 **Where:** M8-3 (#30), PR #98; [INCIDENT_STORE.md](../Docs/INCIDENT_STORE.md).
 
 ## 2026-11-08 · Each diagnosis keeps its input, and a flagged one is retried once per type
@@ -151,4 +152,6 @@ flat metrics; a minute later Products had over 5,000 throttled reads. Replayed o
 the re-ask fires on 11-26, 12-01 and 12-05, and not on 12-04, whose first counted minute was already full throttling.
 The affected-services extension decided the same day sends the throttled table in the first place
 ([GENAI.md](GENAI.md)).
+**Later:** On demo day, 2026-12-07, it fired on five of the seven takes, those started at :24 to :43 past the minute,
+the demo's among them, and each second diagnosis passed the self-check.
 **Where:** M10-4 (#42), PR #125; [INCIDENT_STORE.md](../Docs/INCIDENT_STORE.md).

@@ -6,7 +6,7 @@ Training and test experiments come from the same simulator, so a model could sco
 simulator's settings rather than learning what an incident looks like. Project plan §6b sets three controls
 against that. `integrity.py` is their single source of truth: generators import the bands and spec builders
 from it, and nothing hardcodes a magnitude. What the test set showed, and the finalized Evaluation Integrity
-Statement, are in [M9-3_REPORT.md](M9-3_REPORT.md). Why the controls are set as they are:
+Statement, are in [BASELINE_AND_INTEGRITY.md](BASELINE_AND_INTEGRITY.md). Why the controls are set as they are:
 [Decisions/DATASET.md](../Decisions/DATASET.md).
 
 ```python

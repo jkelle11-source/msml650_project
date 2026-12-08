@@ -62,11 +62,12 @@ second), `_error_rate_5xx` and `_p95_latency_ms`. A service with no requests has
 p95 is the 95th percentile of Product's, Cart's and Order's requests themselves (Payment is reached only through
 Order). On a busy minute, health's columns equal the full window's.
 
-**The health item, for M8-5.** Its numbers come back from DynamoDB as `Decimal`s, which `build_dashboard` takes as they
-are but `json.dumps` can't write: the dashboard's live source converts them before replying. A write never replaces a
-newer minute, and the window builder's role can write no item whose `pk` isn't `HEALTH`. Beside the 14 keys, the item
-holds `telemetry_late` (true or false), and `build_dashboard` answers `NO_DATA` while it is true ("When telemetry is
-late"). The minute's health file leaves it out: it is the pipeline's state at the run, not the minute's.
+**The health item for the dashboard.** Its numbers come back from DynamoDB as `Decimal`s, which `build_dashboard` takes
+as they are but `json.dumps` can't write: the dashboard's live source converts them before replying. A write never
+replaces a newer minute, and the window builder's role can write no item whose `pk` isn't `HEALTH`. Beside the 14 keys,
+the item holds `telemetry_late` (true or false), and `build_dashboard` answers `NO_DATA` while it is true
+("When telemetry is late"). The minute's health file leaves it out: it is the pipeline's state at the run, not the
+minute's.
 
 **The Incidents table.** Keys `pk` and `sk`, both strings, so each writer lays out its own items: the `HEALTH`
 partition is the window builder's, and `INCIDENT` and `INCIDENT_STATE` the incident store's
@@ -89,7 +90,7 @@ the metrics extractor writes its snapshot, which waits 2 minutes for CloudWatch 
 rule, which fires when the latest window is more than 3 minutes old. So a live detection comes about 2¾ minutes
 after the end of the first flagged window, plus the Diagnosis Lambda's own time: later than the offline detection
 latency in [DETECTION.md](DETECTION.md), which stops the clock at that window's end
-([M9-6_REPORT.md](M9-6_REPORT.md) splits the whole wait into its steps).
+([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md) splits the whole wait into its steps).
 
 **Health stays inside the dashboard's 3 minutes.** Just before a run, the newest health is about 2¾ minutes old,
 and the run writes the next one within 1 s when idle and 3.3 s at 10× traffic (measured: the health item was at

@@ -442,7 +442,7 @@ def render_markdown(report):
          "than two separate intervals suggest.",
          "- **The test set changes the workload on purpose,** so a change from validation to test mixes the held-out "
          "bands with the shifted traffic mix. M9-2's diagnostics attribute dependency failure's drop to the mix "
-         "(`Docs/M9-2_REPORT.md`). Nothing here says which cause moved Model 0.",
+         "(`Docs/TEST_SET_RESULTS.md`). Nothing here says which cause moved Model 0.",
          "- **No claim about real production incidents:** these results support generalization across held-out regions "
          "of the simulator's parameter space only.", "",
          "## Scope", "",

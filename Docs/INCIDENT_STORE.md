@@ -179,7 +179,7 @@ incidents/replay/download.sh <dir>                       # read-only, about 940 
 - **`observed_sequence` is not sent,** so Bedrock makes no ordering claim.
 - **An incident opens about 4 minutes after its first minute starts,** when that minute is classified, so an incident
   from a run that ended sooner carries the next run's `experiment_id`: 4 of the test set's incidents did. Evaluations
-  match incidents to runs by their first minute instead ([M9-6_REPORT.md](M9-6_REPORT.md)).
+  match incidents to runs by their first minute instead ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 - **After a backlog,** `step`'s skipping is accepted: a counting window delivered after a newer one is dropped.
 - **The re-ask on new evidence** is tested offline and on replays of the four live throttling incidents before it:
   it fires for 2026-11-26, 12-01 and 12-05, and not for 12-04, whose first counted minute was already a full minute of

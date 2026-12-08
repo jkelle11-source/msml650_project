@@ -20,7 +20,7 @@ HERE = Path(__file__).parent
 OFF_FIXTURE = (HERE / "test_data" / "request_off_dependency_failure.json").read_text().strip()
 THR = SAMPLES["database_throttling"]
 
-# Every value the runbooks write, from the stack facts verified in Handoffs/M6-1_Handoff.md section 4.
+# Every value the runbooks write, from Docs/APPLICATION.md, "Stack facts the runbooks use".
 # The self-check allows each of them in recommended_actions, so a new number is a deliberate change.
 STACK_FACTS = {1000.0,   # concurrent Lambda executions, account-wide
                200.0, 5.0,   # Products table: provisioned read and write capacity units per second

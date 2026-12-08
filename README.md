@@ -33,16 +33,16 @@ validated on, with magnitudes interleaved with the training bands and a shifted 
 
 **What this supports:** generalization across held-out regions of the simulator's parameter space, with a weakness to
 workload shift. It says nothing about real production incidents. The full Evaluation Integrity Statement, with its
-evidence, is in [Docs/M9-3_REPORT.md](Docs/M9-3_REPORT.md).
+evidence, is in [Docs/BASELINE_AND_INTEGRITY.md](Docs/BASELINE_AND_INTEGRITY.md).
 
 ![The classifier's margin over the threshold rule, by fault type, with the false alarms it costs](Docs/images/m9-6/fig4_baseline_margins.png)
 
 ![Fault to stored diagnosis takes about four minutes, half of it CloudWatch's two-minute settle](Docs/images/m9-6/fig6_latency_breakdown.png)
 
-The detailed results: [detection and classification](Docs/M9-2_REPORT.md), [the threshold baseline and evaluation
-integrity](Docs/M9-3_REPORT.md), [GenAI quality](Docs/GENAI_EVALUATION.md), [cost and
-performance](Docs/COST_AND_PERFORMANCE.md), and [latency with the report figures](Docs/M9-6_REPORT.md). How the test
-set was scored, and why: [Decisions/EVALUATION.md](Decisions/EVALUATION.md).
+The detailed results: [detection and classification](Docs/TEST_SET_RESULTS.md), [the threshold baseline and evaluation
+integrity](Docs/BASELINE_AND_INTEGRITY.md), [GenAI quality](Docs/GENAI_EVALUATION.md), [cost and
+performance](Docs/COST_AND_PERFORMANCE.md), and [latency with the report figures](Docs/LATENCY_AND_FIGURES.md). How the
+test set was scored, and why: [Decisions/EVALUATION.md](Decisions/EVALUATION.md).
 
 ## How it works
 
@@ -107,8 +107,8 @@ and a guard fails the build if a ground-truth field reaches the features. Detail
 An Isolation Forest flags anomalous minutes, and a logistic regression names one of five incident types (it beat
 XGBoost on validation). Both are trained in SageMaker and served from a Lambda, with no SageMaker endpoint. A threshold
 rule, Model 0, is the floor they are measured against. Details: [DETECTION.md](Docs/DETECTION.md),
-[M5-3_REPORT.md](Docs/M5-3_REPORT.md) (the classifier on validation), [ML_INFERENCE.md](Docs/ML_INFERENCE.md). Why:
-[Decisions/ML.md](Decisions/ML.md).
+[CLASSIFICATION.md](Docs/CLASSIFICATION.md) (the classifier on validation), [ML_INFERENCE.md](Docs/ML_INFERENCE.md).
+Why: [Decisions/ML.md](Decisions/ML.md).
 
 ### Diagnosis with Bedrock
 
@@ -134,10 +134,14 @@ Why: [Decisions/CONSOLE.md](Decisions/CONSOLE.md).
 
 ## Running it
 
+- **The deployment no longer exists:** every stack and its data were deleted on 2026-12-08, the day after the demo,
+  so the dashboard URL and the shop's API no longer answer. What was deleted, and in what order:
+  [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md), "Teardown after the course".
 - **AWS access, deploying the eight stacks, and every test suite:** [Docs/OPERATIONS.md](Docs/OPERATIONS.md).
 - **An experiment:** [Docs/SIMULATOR_INTERFACE.md](Docs/SIMULATOR_INTERFACE.md), sent from the runner host
   ([Docs/DATASET.md](Docs/DATASET.md), "The runner host").
-- **The live demo, step by step:** [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md).
+- **The live demo, step by step** (it ran on 2026-12-07): [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md). Why:
+  [Decisions/DEMO.md](Decisions/DEMO.md).
 
 ## Repository layout
 
@@ -156,6 +160,9 @@ Why: [Decisions/CONSOLE.md](Decisions/CONSOLE.md).
 | [`AnomalyPulse/infra/`](AnomalyPulse/infra/) | One folder per CloudFormation (SAM) stack, the runner host's included |
 | [`Docs/`](Docs/) | How each part works, and the results |
 | [`Decisions/`](Decisions/README.md) | Why it was built this way, dated |
+
+Some names carry the ticket that made them, such as `AnomalyPulse/ml/m9_2_metrics.py` (M9-2) or `Docs/images/m9-6/`
+(M9-6): [Docs/PROJECT_HISTORY.md](Docs/PROJECT_HISTORY.md) says what each ticket was.
 
 ## Team
 

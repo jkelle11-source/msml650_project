@@ -266,7 +266,7 @@ explanation Lambda, which waits for Bedrock. That step belongs to diagnosis late
 
 - **The cost curve:** `cost/results/projections.json` has one row per rate, with fields `rps`, `requests`, `app`,
   `anomalypulse`, `total`, `always_free` and `total_after_free`. It is the report figures' cost curve
-  ([M9-6_REPORT.md](M9-6_REPORT.md)).
+  ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 - **Everything else** is in `cost/results/measured.json`.
-- **Latency** (detection, diagnosis and end to end) is in [M9-6_REPORT.md](M9-6_REPORT.md). The explanation Lambda's
-  25 s median, and the incident store's wait for it, are its diagnosis step.
+- **Latency** (detection, diagnosis and end to end) is in [LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md). The
+  explanation Lambda's 25 s median, and the incident store's wait for it, are its diagnosis step.

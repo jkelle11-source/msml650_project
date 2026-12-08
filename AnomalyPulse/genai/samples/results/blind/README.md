@@ -52,4 +52,5 @@ The sheet as scored, with the criteria and the stack facts the scorer was given,
   corrections to stack facts (timeouts, cold starts, throttled calls, the scan). These lists come from the
   first runbooks, so M9-5's comparison is the one that tests the runbooks as merged.
 
-The switch stays off by default; M9-5 decides whether it is on for the demo.
+The switch is off by default. M9-5's comparison turned it on for the demo
+([Decisions/GENAI.md](../../../../../Decisions/GENAI.md), 2026-11-22).

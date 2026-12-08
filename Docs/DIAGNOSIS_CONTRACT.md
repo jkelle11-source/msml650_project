@@ -53,8 +53,9 @@ files in `genai/samples/` are valid examples.
 
 **`metrics`.** `metric` is a feature column without its service prefix, so `order-service`'s `p95_latency_ms` is the
 column `order_p95_latency_ms` ([FEATURE_MATRIX.md](FEATURE_MATRIX.md)). `current` is the latest window's value;
-`baseline` is the service before the incident, the mean of its last 5 healthy windows (below, "Decided in M8-3"), or
-`null` when there was nothing to measure. Units are fixed per metric:
+`baseline` is the service before the incident, the mean of its last 5 healthy windows
+(below, "The baseline, the metrics and when to call"), or `null` when there was nothing to measure. Units are fixed
+per metric:
 
 | Metrics | Unit |
 |---|---|
@@ -146,7 +147,7 @@ answer is checked like any other, and the reply has the same shape. Without `rev
   plain sentences; `genai.self_check.kind()` reads each one's kind back from its text (`number`, `time`, `wording`,
   `severity`, `threshold`, `service`, `metric`, `citation`, or `shape` for `contract.check_output_shape`'s, except a
   bullet citing no metric, a `citation`), so a reader never matches the wording itself. The incident store asks again
-  on all but `severity`, `threshold` and `shape` (below, "Decided in M8-3").
+  on all but `severity`, `threshold` and `shape` (below, "The baseline, the metrics and when to call").
 - **Errors.** A bad input raises `BadInput` (it never reaches Bedrock). A refusal (Bedrock declining; there
   is no server-side fallback on Bedrock) or an answer cut off at `max_tokens` raises `DiagnosisFailed`.
   A Bedrock attempt is cut off at 50 s and retried once (as are throttles and 5xx), then raises the SDK's
@@ -240,7 +241,7 @@ metric names, and what to do. Runbooks feed `recommended_actions` only.
   since the runbook is picked by the classified type. What was measured instead is whether the actions get better,
   in a blind comparison with and without runbooks ([GENAI_EVALUATION.md](GENAI_EVALUATION.md)).
 
-## Decided in M8-3: the baseline, the metrics and when to call
+## The baseline, the metrics and when to call
 
 The incident store ([INCIDENT_STORE.md](INCIDENT_STORE.md)) settles three things for every input
 ([Decisions/LIVE_PATH.md](../Decisions/LIVE_PATH.md)).

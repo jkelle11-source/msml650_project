@@ -7,7 +7,7 @@
 - **Every classifier M5-3 trained is scored.** The live one (`incident_type`) first, then `xgboost`, `xgboost_tuned`, `random_forest`. The live one was chosen on validation (M5-3); that choice is not revisited on these numbers.
 - **M9-2's detectors are scored again here** (`iforest`, `binary`, and the deployed rule), so their margins over Model 0 are paired. Section 10 checks them against M9-2's published numbers.
 - **Margins are paired:** both detectors are resampled on the same runs, so a margin's interval is narrower than two separate intervals suggest.
-- **The test set changes the workload on purpose,** so a change from validation to test mixes the held-out bands with the shifted traffic mix. M9-2's diagnostics attribute dependency failure's drop to the mix (`Docs/M9-2_REPORT.md`). Nothing here says which cause moved Model 0.
+- **The test set changes the workload on purpose,** so a change from validation to test mixes the held-out bands with the shifted traffic mix. M9-2's diagnostics attribute dependency failure's drop to the mix (`Docs/TEST_SET_RESULTS.md`). Nothing here says which cause moved Model 0.
 - **No claim about real production incidents:** these results support generalization across held-out regions of the simulator's parameter space only.
 
 ## Scope

@@ -1,5 +1,5 @@
-"""Score replay.py's output: the numbers in Docs/INCIDENT_STORE.md ("Checked on validation") and
-Docs/DIAGNOSIS_CONTRACT.md ("Decided in M8-3").
+"""Score replay.py's output: the numbers in Docs/INCIDENT_STORE.md ("Replaying validation") and
+Docs/DIAGNOSIS_CONTRACT.md ("The baseline, the metrics and when to call").
 
     cd AnomalyPulse
     python3 incidents/replay/analyze.py <out.json>

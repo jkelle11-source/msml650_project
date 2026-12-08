@@ -113,4 +113,5 @@ write capacity, or its DynamoDB p95, is at least twice its baseline.
 jumped about 100× but no throttle count has landed yet. On 2 of the 5 live takes before this (2026-12-01 and 12-05),
 nothing crossed the old lines, so Bedrock got only Cart's or Payment's metrics and named throttling with none of its
 own. The incident store's re-ask on new evidence, decided the same day, covers the rest ([LIVE_PATH.md](LIVE_PATH.md)).
+**Later:** On demo day, 2026-12-07, each of the seven takes' incidents named Product alone.
 **Where:** M10-4 (#42), PR #124 (Josh); [DIAGNOSIS_CONTRACT.md](../Docs/DIAGNOSIS_CONTRACT.md), "`affected_services`".

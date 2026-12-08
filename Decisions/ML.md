@@ -2,7 +2,8 @@
 
 Training and inference, the detectors, the classifier and the Model 0 baseline. What is true now is in
 [ML_INFERENCE.md](../Docs/ML_INFERENCE.md), [DETECTION.md](../Docs/DETECTION.md) and
-[M5-3_REPORT.md](../Docs/M5-3_REPORT.md); how the live path combines the models is in [LIVE_PATH.md](LIVE_PATH.md).
+[CLASSIFICATION.md](../Docs/CLASSIFICATION.md); how the live path combines the models is in
+[LIVE_PATH.md](LIVE_PATH.md).
 
 ## 2026-10-29 · SageMaker trains; a Lambda serves
 
@@ -47,7 +48,7 @@ DB-throttling window and most Lambda degradations (recall 0.549). Set on healthy
 incident window with 4 of 336 healthy ones flagged. Fitting on healthy windows only did worse (recall 0.88). The
 tuner maximizes macro-F1, which the detectors don't report.
 **Later:** The cut-off didn't survive the test set's shifted traffic mix: the forest flagged every test window
-([M9-2_REPORT.md](../Docs/M9-2_REPORT.md)).
+([TEST_SET_RESULTS.md](../Docs/TEST_SET_RESULTS.md)).
 **Where:** M5-2 (#22), PR #83 and its review; [DETECTION.md](../Docs/DETECTION.md).
 
 ## 2026-10-31 · Logistic regression, not XGBoost, as the incident classifier
@@ -57,8 +58,8 @@ choice is not revisited on test numbers.
 **Why:** It had the higher validation macro-F1 (0.9923, against 0.9871 for the tuned XGBoost), and every difference
 between them was in a fault's first minute.
 **Later:** On the test set the tree models fell further: macro-F1 0.61–0.70 against logistic regression's 0.869, each
-calling every dependency-failure window a cascade ([M9-3_REPORT.md](../Docs/M9-3_REPORT.md)).
-**Where:** M5-3 (#23), PR #82, Jake's decision; [M5-3_REPORT.md](../Docs/M5-3_REPORT.md).
+calling every dependency-failure window a cascade ([BASELINE_AND_INTEGRITY.md](../Docs/BASELINE_AND_INTEGRITY.md)).
+**Where:** M5-3 (#23), PR #82, Jake's decision; [CLASSIFICATION.md](../Docs/CLASSIFICATION.md).
 
 ## 2026-10-31 · Model 0's latency baseline leaves out the current window
 
@@ -67,7 +68,7 @@ margin is reported against its stronger baseline, the mean of the three earlier 
 current one.
 **Why:** A mean that included the current window worked out to "p95 above four times the mean of the two earlier
 windows", a weaker floor that would have flattered the classifier.
-**Where:** M5-3 (#23), PR #82's review; [M5-3_REPORT.md](../Docs/M5-3_REPORT.md).
+**Where:** M5-3 (#23), PR #82's review; [CLASSIFICATION.md](../Docs/CLASSIFICATION.md).
 
 ## 2026-11-07 · Live traffic comes only from the runner host
 

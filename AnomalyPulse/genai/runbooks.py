@@ -9,9 +9,9 @@ the classifier's accuracy (M9-2). The runbooks feed recommended_actions only
 infra/genai/template.yaml (M9-5).
 
 The texts are written for an on-call engineer on this stack, with its real
-numbers (Handoffs/M6-1_Handoff.md, section 4): every number in a runbook becomes
-one the self-check allows in recommended_actions, so a wrong one would reach
-every diagnosis.
+numbers (Docs/APPLICATION.md, "Stack facts the runbooks use"): every number in a
+runbook becomes one the self-check allows in recommended_actions, so a wrong one
+would reach every diagnosis.
 """
 from pathlib import Path
 

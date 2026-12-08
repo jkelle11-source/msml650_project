@@ -79,7 +79,7 @@ predicted as either fault's type, as the labeled type, and as `CASCADING_FAILURE
 a confounder a cascade. A high `CASCADING_FAILURE` share is then a finding about what the model learned, not a data
 error, and the three shares show it.
 **Later:** On the test set the classifier called 53.1% of the confounder windows with both faults active a cascade,
-and a traffic spike with a dependency failure a cascade every time ([M9-2_REPORT.md](../Docs/M9-2_REPORT.md)).
+and a traffic spike with a dependency failure a cascade every time ([TEST_SET_RESULTS.md](../Docs/TEST_SET_RESULTS.md)).
 **Where:** M4-3 (#18), PR #74; [EVALUATION_INTEGRITY.md](../Docs/EVALUATION_INTEGRITY.md), "Confounders".
 
 ## 2026-10-17 · Queues built in shuffled blocks, with bands half and half

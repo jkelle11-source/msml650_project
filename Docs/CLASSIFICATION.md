@@ -1,8 +1,8 @@
 # The incident classifier and the Model 0 baseline, on validation
 
 Every number here is from validation (slots 561–700), where the served classifier was chosen. The same models on the
-test set are in [M9-2_REPORT.md](M9-2_REPORT.md) and [M9-3_REPORT.md](M9-3_REPORT.md); why logistic regression was
-chosen over XGBoost is in [Decisions/ML.md](../Decisions/ML.md).
+test set are in [TEST_SET_RESULTS.md](TEST_SET_RESULTS.md) and [BASELINE_AND_INTEGRITY.md](BASELINE_AND_INTEGRITY.md);
+why logistic regression was chosen over XGBoost is in [Decisions/ML.md](../Decisions/ML.md).
 
 ## What is compared
 
@@ -93,4 +93,4 @@ The Feature/Label Boundary guard (`features/guard.py`, M4-5) was run over every 
 
 ## Selected model
 
-**Logistic regression** (tuned, job `anomalypulse-hpo-261028173159-003-28af89d1`, package version `kNUehxgFp8NvWKB4nurs3JgoXXPOT_yY`), on the highest validation macro-F1 (0.9923, against 0.9871 for the tuned XGBoost the plan named). It is the model promoted as `incident_type` and served live. The choice was not revisited on test numbers; on the test set all four classifiers are scored in [M9-3_REPORT.md](M9-3_REPORT.md), and the trees fell further than logistic regression.
+**Logistic regression** (tuned, job `anomalypulse-hpo-261028173159-003-28af89d1`, package version `kNUehxgFp8NvWKB4nurs3JgoXXPOT_yY`), on the highest validation macro-F1 (0.9923, against 0.9871 for the tuned XGBoost the plan named). It is the model promoted as `incident_type` and served live. The choice was not revisited on test numbers; on the test set all four classifiers are scored in [BASELINE_AND_INTEGRITY.md](BASELINE_AND_INTEGRITY.md), and the trees fell further than logistic regression.

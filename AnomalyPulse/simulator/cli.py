@@ -1,13 +1,14 @@
 """Incident simulator CLI (M3-1).
 
-Run from AnomalyPulse/, with the `sim` AWS profile set up as described in
-Handoffs/M3-1_Handoff.md. Start every real run under `caffeinate -is` (macOS):
-a sleeping machine stops the run, and the runner then records it as FAILED.
+Run from AnomalyPulse/, with the `sim` AWS profile (Docs/OPERATIONS.md, "AWS access"); the
+commands and the manifest are in Docs/SIMULATOR_INTERFACE.md. Live runs are sent from the runner
+host, driven from a laptop with infra/runner/drive.sh, never from the laptop itself
+(Docs/DATASET.md, "The runner host").
 
-    caffeinate -is python -m simulator start-incident --type noop --duration 60
-    caffeinate -is python -m simulator start-incident --type <injector> --intensity 0.8 \\
+    python -m simulator start-incident --type noop --duration 60
+    python -m simulator start-incident --type <injector> --intensity 0.8 \\
         --duration 300 --band <low> <high>
-    caffeinate -is python -m simulator start-cascade --spec simulator/cascades/<spec>.json
+    python -m simulator start-cascade --spec simulator/cascades/<spec>.json
     python -m simulator cleanup
 
 Add --dry-run to either command to see the manifest a run would start with,
@@ -15,8 +16,8 @@ without touching AWS. Every run sends baseline traffic for its whole length
 (M3-2): 20 requests per second in the plan's endpoint mix, unless --rps,
 --users or --mix say otherwise. M4 keeps the 20 rps default for every run.
 
-    caffeinate -is python -m simulator start-incident --type noop --duration 600
-    caffeinate -is python -m simulator start-incident --type traffic-spike --intensity 0.5 \\
+    python -m simulator start-incident --type noop --duration 600
+    python -m simulator start-incident --type traffic-spike --intensity 0.5 \\
         --band 2 4 --duration 300
 
 M4's dataset is generated in batches on the runner host (Docs/DATASET.md):

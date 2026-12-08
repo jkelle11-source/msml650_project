@@ -12,7 +12,7 @@ from the experiment lock; incidents outside v1's test and stress runs are left o
 import argparse
 import json
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 DATA = Path(__file__).parent / "data"

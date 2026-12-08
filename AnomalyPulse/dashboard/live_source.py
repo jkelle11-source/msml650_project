@@ -1,10 +1,10 @@
 """The live source (M8-5): the inputs build_dashboard takes, read from where M8 stores them.
 
 - window: the Incidents table's health item (pk "HEALTH", sk "LATEST"), which the pipeline's window builder
-  rewrites every minute (Docs/PIPELINE.md, "The health item, for M8-5").
+  rewrites every minute (Docs/PIPELINE.md, "The health item for the dashboard").
 - incident: the newest incident record (pk "INCIDENT", sk started_at), only while its status is OPEN, given to
   build_dashboard through incidents.record.to_incident, never raw: that holds back a flagged diagnosis or one
-  made for an earlier type (Docs/INCIDENT_FEED.md, "For M8-5"). build_dashboard shows any incident it is given
+  made for an earlier type (Docs/INCIDENT_FEED.md, "What is held back"). build_dashboard shows any incident it is given
   as active, so a CLOSED record must not be passed.
 - manifest: the run's manifest, experiments/<experiment_id>/manifest.json in the telemetry bucket, when the
   open record has an experiment_id (a real incident has none, and shows no ground truth).

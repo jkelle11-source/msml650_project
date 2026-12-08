@@ -16,7 +16,7 @@
 > - **Symptom ordering:** Bedrock is given no observed sequence, so its diagnoses make no ordering claims
 >   ([INCIDENT_STORE.md](INCIDENT_STORE.md), "Known limits").
 > - **Detection latency** is dominated by CloudWatch's two-minute settle, not by the one-minute window §16 expected:
->   about four minutes from fault to stored diagnosis ([M9-6_REPORT.md](M9-6_REPORT.md)).
+>   about four minutes from fault to stored diagnosis ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 > - **Stretch goals:** SQS and EventBridge became part of the core path, and runbooks stood in for RAG. X-Ray, Step
 >   Functions, Cognito, automatic remediation, a `RECOVERING` class and 15-second windows were not built.
 

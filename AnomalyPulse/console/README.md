@@ -21,6 +21,9 @@ page on any other port or host can't read it. Opening `index.html` as a file doe
 modules and JSON over HTTP. For the demo it runs from the presenting laptop; the traffic for a live run still comes
 from the runner host, never the laptop ([Docs/DETECTION.md](../../Docs/DETECTION.md)).
 
+The read API was deleted with the rest of the deployment on 2026-12-08, so only the mock data is left: open
+<http://127.0.0.1:4173/?source=mock> ("Where it reads from").
+
 ## Test it
 
 ```bash
@@ -33,8 +36,9 @@ the console's reading of each scenario, and how failed requests are reported.
 ## Where it reads from
 
 By default it reads the read API, `https://ffc8nyi6jl.execute-api.us-east-2.amazonaws.com/dashboard` (also in
-SSM at `/anomalypulse/dashboard/url`), which serves live data: the newest minute's health, the open incident with
-its diagnosis, and the injected ground truth of the run that caused it. There is no Scenario picker.
+SSM at `/anomalypulse/dashboard/url`), which served live data until the deployment was deleted on 2026-12-08: the
+newest minute's health, the open incident with its diagnosis, and the injected ground truth of the run that caused
+it. There is no Scenario picker.
 
 An incident stays on the console while its record is `OPEN`, and the incident store closes it only when later
 minutes arrive. If a run's traffic stops within about 4 minutes of its fault's end, the incident stays on screen
@@ -139,7 +143,7 @@ at least 4.5:1). The card edges are 2:1 against the cards, so the layout holds o
 grey.
 
 **`?theme=light`** is a light presentation theme with the same tokens re-stepped for a white surface. Bright
-rooms and projectors often show a light page better; try both on the room's projector before the demo and use
+rooms and projectors often show a light page better; try both on the room's projector beforehand and use
 whichever reads better from the back.
 
 ## Pages

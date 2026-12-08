@@ -184,7 +184,7 @@ those of the AnomalyPulse classifier in figure 4. Source: `metrics_m9_2.json`.
 **Why the forest flags everything:** it was trained on healthy traffic from the default mix. Every test run uses a
 shifted traffic mix, which moves a healthy window past the forest's fixed cutoff (-0.3695). On 2026-11-16, 154 of 154
 healthy windows were flagged in the shifted mix and 0 of 20 in the default mix
-([`M9-2_REPORT.md`](M9-2_REPORT.md)). Its recall and latency are not plotted as a success.
+([`TEST_SET_RESULTS.md`](TEST_SET_RESULTS.md)). Its recall and latency are not plotted as a success.
 
 ### Figure 3: per-band performance
 
@@ -215,7 +215,8 @@ is +53 [48, 58]: Model 0 catches 47.2% of fault windows and the classifier 99.9%
 
 The price is +2.4 [1.4, 3.6] points of false alarms on healthy windows, where Model 0 raises none. Against the
 weaker form of the rule, which compares with the previous minute only, the all-faults margin is +63 [58, 68]. Test
-set, headline runs (320 runs, 2,092 windows). Source: `baseline_m9_3.json` ([`M9-3_REPORT.md`](M9-3_REPORT.md)).
+set, headline runs (320 runs, 2,092 windows). Source: `baseline_m9_3.json`
+([`BASELINE_AND_INTEGRITY.md`](BASELINE_AND_INTEGRITY.md)).
 
 ### Figure 5: cost curve
 
@@ -253,7 +254,7 @@ Cut so each figure says one thing; all of it is in the result files.
 - The claim is limited to the simulator: held-out parameter bands of injected faults. It says nothing about real
   production incidents.
 - Every test run uses a shifted traffic mix, so the weak Dependency failure result mixes the held-out bands with
-  that shift ([`M9-2_REPORT.md`](M9-2_REPORT.md) points at the mix).
+  that shift ([`TEST_SET_RESULTS.md`](TEST_SET_RESULTS.md) points at the mix).
 - Latency was measured with runbooks off. Re-measure the diagnosis step before quoting it for the current system.
 - The end-to-end time stops at the first diagnosis stored. The console's poll (within 15 s) is not measured, and 8
   of the 284 first diagnoses were held back about a minute longer.

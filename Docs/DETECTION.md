@@ -124,9 +124,9 @@ The test set is scored the same way: `fpr` against the labels with `fpr_healthy`
 and detection timed from labeled incident windows only, so a DB-throttling onset minute is never scored. The forest's
 cut-off is this package's `threshold`, set on validation and never changed. **It didn't survive the test set's shifted
 endpoint mix:** the forest flagged all 2,280 test windows, while the default-mix stress runs from the same days had 0
-of 20 healthy windows flagged ([M9-2_REPORT.md](M9-2_REPORT.md)). Live, a window counts only when the classifier also
-names a fault, so the deployed rule still caught 99.9% of the test set's fault windows, with false alarms on 2.4% of
-its healthy ones.
+of 20 healthy windows flagged ([TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)). Live, a window counts only when the
+classifier also names a fault, so the deployed rule still caught 99.9% of the test set's fault windows, with false
+alarms on 2.4% of its healthy ones.
 
 ## On the live path
 
@@ -160,8 +160,8 @@ and before the fault starts. A live window scores the same in the Diagnosis Lamb
   so no incident opened. After the warm-up, Product's mean Lambda duration was 2.90 ms in the first run and 2.42 in the
   second (validation 2.23), and Order's mean DynamoDB latency 4.35 and 3.97 ms (3.48). Why it varies isn't known: no
   service's code has changed since 2026-10-16, and two runs can't separate time of day from other causes. The demo's
-  later healthy checks flagged 0 of those 16 minutes on 2026-11-26 and 12-01, and 3 of 16 on 12-05; none opened an
-  incident ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Evidence").
+  eight later healthy checks, to 2026-12-07, flagged none of those 16 minutes in six, 2 on 12-04 and 3 on 12-05; none
+  opened an incident ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Evidence").
 - **What differs is the services' tail latency.** With laptop traffic, Product's p95 latency was 7.4 ms (runner
   6.2, `v1` 6.1), Order's p50 4.0 ms (runner and `v1` 3.3), and Order's DynamoDB latency and both Lambdas' p95
   duration were higher. These are measured inside the services, so the client changes what they see; why is not

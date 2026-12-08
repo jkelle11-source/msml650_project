@@ -1,8 +1,7 @@
 """The stack's frozen configuration (M4-1): checked before every batch, recorded with it.
 
-M4 keeps the stack as it was at PR #70 for the whole dataset
-(Milestones/M04_Dataset.md, "Generation settings"). A batch refuses to start
-unless:
+M4 keeps the stack as it was at PR #70 for the whole dataset (why: Decisions/DATASET.md;
+the checks: Docs/DATASET.md, "Before the first run"). A batch refuses to start unless:
 
     every service function has 1,769 MB
     the Products table is provisioned at 200 RCU

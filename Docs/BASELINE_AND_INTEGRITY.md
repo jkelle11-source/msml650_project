@@ -4,8 +4,9 @@
 
 Test-set numbers are from `baseline_m9_3.json` and `.md`, generated 2026-11-24 from the clean commit `a78f86e` (seed
 20261118, 1000 bootstrap resamples over whole runs). That run also scored the detectors and the live classifier again
-and reproduced [M9-2_REPORT.md](M9-2_REPORT.md)'s published numbers exactly. The controls the statement rests on are
-in [EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md); Model 0 is defined in [M5-3_REPORT.md](M5-3_REPORT.md).
+and reproduced [TEST_SET_RESULTS.md](TEST_SET_RESULTS.md)'s published numbers exactly. The controls the statement rests
+on are in [EVALUATION_INTEGRITY.md](EVALUATION_INTEGRITY.md); Model 0 is defined in
+[CLASSIFICATION.md](CLASSIFICATION.md).
 
 ## The short version
 
@@ -127,8 +128,8 @@ Headline (320 runs), every margin paired against Model 0's stronger floor:
   differ in false alarms. The binary detector and Random Forest flag no healthy window, like Model 0; the live
   classifier and the default XGBoost flag about 2%, and the tuned XGBoost 8.8%.
 - **The Isolation Forest has no margin to report.** It flags every test window, so its recall of 1.000 and its
-  false-positive rate of 1.000 are what flagging everything produces (`M9-2_REPORT.md`). Its precision of 0.596 is the
-  share of windows that are faults, which is what flagging everything gives; it is below Model 0's.
+  false-positive rate of 1.000 are what flagging everything produces (`TEST_SET_RESULTS.md`). Its precision of 0.596 is
+  the share of windows that are faults, which is what flagging everything gives; it is below Model 0's.
 - **The deployed rule is the live classifier on this test set.** Because the forest flags every window, "forest AND
   classifier" reduces to the classifier, so the two rows hold the same point values; their intervals differ in the
   last digit only because each is resampled under its own seed.
