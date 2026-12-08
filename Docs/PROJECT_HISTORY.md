@@ -2,9 +2,9 @@
 
 AnomalyPulse was built by five people (Jake, Josh, Linu, Melisa and Rachel) in ten milestones, from September to
 December 2026. Each milestone was a GitHub milestone and each ticket a GitHub issue, with its specification and
-Definition of Done. Ticket IDs such as `M8-3` still appear in commit messages, code comments and a few file names;
-this page says what each one was, who it was assigned to, and where it is documented now. Why things were built the
-way they were is in [Decisions/](../Decisions/README.md).
+Definition of Done. Ticket IDs such as `M8-3` still appear in commit messages, code comments and some file and folder
+names; this page says what each one was, who it was assigned to, and where it is documented now. Why things were built
+the way they were is in [Decisions/](../Decisions/README.md).
 
 The milestone files the issues were copied from are in the repository as of the tag `pre-docs-cleanup`.
 

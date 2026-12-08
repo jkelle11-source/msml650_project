@@ -158,6 +158,9 @@ Why: [Decisions/CONSOLE.md](Decisions/CONSOLE.md).
 | [`Docs/`](Docs/) | How each part works, and the results |
 | [`Decisions/`](Decisions/README.md) | Why it was built this way, dated |
 
+Some names carry the ticket that made them, such as `AnomalyPulse/ml/m9_2_metrics.py` (M9-2) or `Docs/images/m9-6/`
+(M9-6): [Docs/PROJECT_HISTORY.md](Docs/PROJECT_HISTORY.md) says what each ticket was.
+
 ## Team
 
 Five people built AnomalyPulse in ten milestones, from September to December 2026. Each was assigned these areas:
