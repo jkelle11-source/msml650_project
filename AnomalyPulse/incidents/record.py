@@ -36,10 +36,6 @@ def _t(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-def item_key(started_at):
-    return {"pk": PK, "sk": started_at}
-
-
 def open_record(state, prediction, services, model, experiment_id=None):
     """The item for an incident that just opened.
 

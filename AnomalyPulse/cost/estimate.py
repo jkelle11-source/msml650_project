@@ -37,14 +37,13 @@ S3, SQS = "Amazon Simple Storage Service", "Amazon Simple Queue Service"        
 
 # ---- the plan (Docs/DATASET.md, "The run shape"; Docs/TEST_SET.md; simulator/integrity.py) ----
 BASELINE_S, FAULT_S, RECOVERY_S = 180, 300, 120
-TRAIN_MIX, TEST_MIX = (60, 15, 10, 10, 5), (40, 25, 15, 10, 10)   # GET /products, /products/{id}, POST /cart, GET /orders/{id}, POST /orders
+TEST_MIX = (40, 25, 15, 10, 10)   # GET /products, /products/{id}, POST /cart, GET /orders/{id}, POST /orders
 TEST_BANDS = {"spike": [(4, 6), (8, 10)], "db": [(2.5, 3.5), (4.5, 5.5)], "lam": [(500, 800), (1100, 1400)], "pay": [(1500, 2500), (3500, 4500)]}
 TRAIN_BANDS = {"spike": [(2, 4), (6, 8)], "db": [(1.5, 2.5), (3.5, 4.5)], "lam": [(200, 500), (800, 1100)], "pay": [(500, 1500), (2500, 3500)]}
 STRESS_BANDS = {"spike": (10, 12), "lam": (1500, 2000), "db": (6, 8), "pay": (5000, 5500)}
 TARGETS = ("product-service", "cart-service", "order-service", "payment-service")
 TARGET_FN = {"product-service": "product", "cart-service": "cart", "order-service": "order", "payment-service": "payment"}
 PAIRS = (("spike", "lam"), ("spike", "pay"), ("db", "lam"), ("lam", "pay"))       # CONFOUNDER_PAIRS
-INJECTOR = {"spike": "traffic-spike", "db": "db-throttling", "lam": "lambda-degradation", "pay": "payment-failure"}
 SERVICE_FNS = ("product", "order", "payment", "cart", "telemetry-shipper")
 PIPELINE_FNS = ("forwarder", "aggregator", "diagnosis", "incidents", "explain")
 NOV11_RUNS = 7            # exp-20261111T025839Z-3f9e and the six m85 runs (Docs/DASHBOARD_CONTRACT.md, "The live run")

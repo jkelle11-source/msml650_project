@@ -43,8 +43,6 @@ from simulator.runner import Fault, Plan
 # longer one unless the caller raises the limit on purpose.
 MAX_RUN_S = 30 * 60
 
-SPEC_DIR = Path(__file__).parent / "cascades"
-
 
 @dataclass(frozen=True)
 class Stage:

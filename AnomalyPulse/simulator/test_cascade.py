@@ -9,7 +9,6 @@ from simulator import manifest as mf
 from simulator import runner
 from simulator.cascade import Stage
 from simulator.injectors import Context, Injector
-from simulator.runner import Plan
 
 BAND = {"parameter": "added_latency_ms", "low": 200, "high": 500}
 RETRY_BAND = {"parameter": "retries_per_failure", "low": 0.5, "high": 2.5}

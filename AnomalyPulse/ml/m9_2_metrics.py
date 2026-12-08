@@ -817,7 +817,7 @@ def _gap(comparison):
     return "–" if not comparison else f"{_n(comparison['gap'])} ({comparison['status']})"
 
 
-def _recall_table(by_injector, indent=""):
+def _recall_table(by_injector):
     """Rows of per-injector recall cells (extreme slice, varied durations)."""
     if not by_injector:
         return ["No runs."]
