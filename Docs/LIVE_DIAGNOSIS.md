@@ -151,7 +151,7 @@ reply's predictions, in `window_start` order, with the state it stored:
 - **Repeats and stragglers** (EventBridge keeps no order) are ignored: a window not newer than the last one applied
   changes nothing.
 - `changes` lists `opened`, `type_changed` and `closed`. The incident store calls Bedrock on the first two
-  ([DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md), "Decided in M8-3").
+  ([DIAGNOSIS_CONTRACT.md](DIAGNOSIS_CONTRACT.md), "The baseline, the metrics and when to call").
 
 **On validation.** `v1`'s 140 validation runs (slots 561–700) were rebuilt as the live stream, as
 [PIPELINE.md](PIPELINE.md) measured them ("How it was measured"), in the order they ran. Their 1,400 complete windows

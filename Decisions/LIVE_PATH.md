@@ -95,7 +95,8 @@ the incident's current type.
 clean baseline even when the classifier calls it NORMAL. A cap should drop context before it drops evidence. Five
 calls cover the opening, the type changes (a cascade changed type 3 times on the first live run of every injector) and
 a retry after a failed call, without letting one incident run up Bedrock's bill.
-**Where:** M8-3 (#30), PR #98; [DIAGNOSIS_CONTRACT.md](../Docs/DIAGNOSIS_CONTRACT.md), "Decided in M8-3".
+**Where:** M8-3 (#30), PR #98;
+[DIAGNOSIS_CONTRACT.md](../Docs/DIAGNOSIS_CONTRACT.md), "The baseline, the metrics and when to call".
 
 ## 2026-11-08 · `affected_services` only grows while an incident is open
 

@@ -1,4 +1,4 @@
-"""The incident store over validation's runs as the live stream (Docs/INCIDENT_STORE.md, "Checked on validation").
+"""The incident store over validation's runs as the live stream (Docs/INCIDENT_STORE.md, "Replaying validation").
 
     cd AnomalyPulse
     python3 incidents/replay/replay.py <dir> <out.json> [--fail-first | --flag-first]

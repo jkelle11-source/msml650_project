@@ -35,7 +35,7 @@ P_GP3_GB_MONTH = 0.0796   # gp3 storage
 FREE = {"gbs": 400_000, "lreq": 1_000_000, "log_gb": 5.0, "sqs": 1_000_000, "cwreq": 1_000_000}   # always free, monthly
 S3, SQS = "Amazon Simple Storage Service", "Amazon Simple Queue Service"                          # Cost Explorer service names
 
-# ---- the plan (Milestones/M09, M10; simulator/integrity.py) ----
+# ---- the plan (Docs/DATASET.md, "The run shape"; Docs/TEST_SET.md; simulator/integrity.py) ----
 BASELINE_S, FAULT_S, RECOVERY_S = 180, 300, 120
 TRAIN_MIX, TEST_MIX = (60, 15, 10, 10, 5), (40, 25, 15, 10, 10)   # GET /products, /products/{id}, POST /cart, GET /orders/{id}, POST /orders
 TEST_BANDS = {"spike": [(4, 6), (8, 10)], "db": [(2.5, 3.5), (4.5, 5.5)], "lam": [(500, 800), (1100, 1400)], "pay": [(1500, 2500), (3500, 4500)]}

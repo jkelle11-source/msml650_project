@@ -22,7 +22,7 @@
 # Requires: jq; an AWS profile with dynamodb:DeleteItem on the Orders table and
 # logs:FilterLogEvents on the order and payment log groups (/aws/lambda/anomalypulse-order,
 # /aws/lambda/anomalypulse-payment); and the simulator profile (default `sim`, set up
-# as in Handoffs/M3-1_Handoff.md) to read the lock and write the fault. The fault is
+# as in Docs/OPERATIONS.md, "AWS access") to read the lock and write the fault. The fault is
 # deleted on exit (EXIT trap), even on assertion failure or Ctrl-C, and its window
 # closes on its own a minute after it opens.
 # Run after Jake redeploys the merged PR.

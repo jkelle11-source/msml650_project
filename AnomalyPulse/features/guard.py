@@ -15,7 +15,7 @@ _CATALOG_PATH = _ROOT / "infra" / "shared" / "field_catalog.json"
 _MANIFEST_SCHEMA_PATH = _ROOT / "simulator" / "manifest_schema.json"
 
 # Names that are not Tier-2 fields in the catalog but must never be in a feature
-# column: join keys (docs/DATASET.md: "a key for joining, never a column"), the
+# column: join keys (Docs/DATASET.md: "a key for joining, never a column"), the
 # label, the run's seed and bounds, and when DB-throttling labeling starts.
 EXTRA_FORBIDDEN = frozenset({
     "experiment_id", "slot", "phase", "label", "seed", "started_at", "ended_at", "label_from",

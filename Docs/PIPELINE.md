@@ -62,11 +62,12 @@ second), `_error_rate_5xx` and `_p95_latency_ms`. A service with no requests has
 p95 is the 95th percentile of Product's, Cart's and Order's requests themselves (Payment is reached only through
 Order). On a busy minute, health's columns equal the full window's.
 
-**The health item, for M8-5.** Its numbers come back from DynamoDB as `Decimal`s, which `build_dashboard` takes as they
-are but `json.dumps` can't write: the dashboard's live source converts them before replying. A write never replaces a
-newer minute, and the window builder's role can write no item whose `pk` isn't `HEALTH`. Beside the 14 keys, the item
-holds `telemetry_late` (true or false), and `build_dashboard` answers `NO_DATA` while it is true ("When telemetry is
-late"). The minute's health file leaves it out: it is the pipeline's state at the run, not the minute's.
+**The health item for the dashboard.** Its numbers come back from DynamoDB as `Decimal`s, which `build_dashboard` takes
+as they are but `json.dumps` can't write: the dashboard's live source converts them before replying. A write never
+replaces a newer minute, and the window builder's role can write no item whose `pk` isn't `HEALTH`. Beside the 14 keys,
+the item holds `telemetry_late` (true or false), and `build_dashboard` answers `NO_DATA` while it is true
+("When telemetry is late"). The minute's health file leaves it out: it is the pipeline's state at the run, not the
+minute's.
 
 **The Incidents table.** Keys `pk` and `sk`, both strings, so each writer lays out its own items: the `HEALTH`
 partition is the window builder's, and `INCIDENT` and `INCIDENT_STATE` the incident store's

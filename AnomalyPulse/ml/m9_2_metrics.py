@@ -12,7 +12,7 @@ Each --classifier / --detector is a folder holding model.joblib and model.json, 
 ml/evaluate.py scores on validation (run in the training image's library versions; the report
 records whether they match). --job records which training job a package came from.
 
-What it reports (Milestones/M09_Evaluation.md, M9-2). Everything is from the test set, slots 701-1050,
+What it reports (written up in Docs/TEST_SET_RESULTS.md). Everything is from the test set, slots 701-1050,
 except the extreme slice (slots 1051+, phase `stress`) which is its own section:
 
     headline      test runs except confounders (HEADLINE_EXCLUDES): detection (precision, recall,

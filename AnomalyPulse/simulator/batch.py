@@ -76,7 +76,7 @@ SETTLE_S = 300
 # The db-throttling injector's reads in flight when its window closes can take
 # up to 5 s more (its read timeout), so its window is taken to end this much later.
 _DB_WINDOW_TAIL_MS = 10_000
-# Every M4 run, test set included (Milestones/M04_Dataset.md).
+# Every run of dataset v1, test set included (Docs/DATASET.md, "The run shape").
 RPS = workload.DEFAULT_RPS
 # Requests the client keeps open at once; past it, it drops new ones, and the run
 # is rejected. The workload's default, 256, was not enough: a 7.9x spike into
