@@ -152,4 +152,6 @@ flat metrics; a minute later Products had over 5,000 throttled reads. Replayed o
 the re-ask fires on 11-26, 12-01 and 12-05, and not on 12-04, whose first counted minute was already full throttling.
 The affected-services extension decided the same day sends the throttled table in the first place
 ([GENAI.md](GENAI.md)).
+**Later:** On demo day, 2026-12-07, it fired on five of the seven takes, those started at :24 to :43 past the minute,
+the demo's among them, and each second diagnosis passed the self-check.
 **Where:** M10-4 (#42), PR #125; [INCIDENT_STORE.md](../Docs/INCIDENT_STORE.md).

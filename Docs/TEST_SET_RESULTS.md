@@ -154,7 +154,8 @@ first run, the classifier is what kept the system from opening an incident.
 - **The forest's recall and latency on this test set are not a success:** it flags every window. The figures don't
   plot them as one ([LATENCY_AND_FIGURES.md](LATENCY_AND_FIGURES.md)).
 - **Live, the forest's behaviour varies even in the default mix from the runner,** the conditions closest to training.
-  Each of the demo's healthy checks records its flagged share ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md)).
+  The demo's ten healthy checks flagged from 0% to 62.5% of their minutes, and none opened an incident
+  ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), "Evidence").
 - **A real deployment must recalibrate the forest's cut-off when normal traffic changes.** Any new cut-off or retrained
   model needs fresh data and a new held-out set, because this test set has now been seen.
 

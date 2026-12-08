@@ -63,7 +63,7 @@ region = us-east-2
 
 **Order.** Each stack reads the ones before it through SSM or the pipeline bus, so a new account deploys `shared`,
 the runner, `pipeline`, `ml`, `genai`, `incidents`, then `dashboard`. Redeploying the running system goes `shared`,
-`genai`, `pipeline`, `incidents`, `dashboard`, and leaves `ml` alone ([DEMO_RUNBOOK.md](DEMO_RUNBOOK.md), §7).
+`genai`, `pipeline`, `incidents`, `dashboard`, and leaves `ml` alone (why: [Decisions/DEMO.md](../Decisions/DEMO.md)).
 
 Check the explanation Lambda after a deploy with one sample (about 3¢ of Bedrock):
 

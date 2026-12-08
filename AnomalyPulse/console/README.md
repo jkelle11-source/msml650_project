@@ -139,7 +139,7 @@ at least 4.5:1). The card edges are 2:1 against the cards, so the layout holds o
 grey.
 
 **`?theme=light`** is a light presentation theme with the same tokens re-stepped for a white surface. Bright
-rooms and projectors often show a light page better; try both on the room's projector before the demo and use
+rooms and projectors often show a light page better; try both on the room's projector beforehand and use
 whichever reads better from the back.
 
 ## Pages

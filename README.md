@@ -137,7 +137,8 @@ Why: [Decisions/CONSOLE.md](Decisions/CONSOLE.md).
 - **AWS access, deploying the eight stacks, and every test suite:** [Docs/OPERATIONS.md](Docs/OPERATIONS.md).
 - **An experiment:** [Docs/SIMULATOR_INTERFACE.md](Docs/SIMULATOR_INTERFACE.md), sent from the runner host
   ([Docs/DATASET.md](Docs/DATASET.md), "The runner host").
-- **The live demo, step by step:** [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md).
+- **The live demo, step by step** (it ran on 2026-12-07): [Docs/DEMO_RUNBOOK.md](Docs/DEMO_RUNBOOK.md). Why:
+  [Decisions/DEMO.md](Decisions/DEMO.md).
 
 ## Repository layout
 
